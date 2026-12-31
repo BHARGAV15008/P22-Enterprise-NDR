@@ -1,0 +1,202 @@
+# P22 Enterprise NDR — Multi-Tenant SaaS Profile
+# =============================================================
+# Serves many customer tenants from one control plane. Every tenant's
+# data is namespaced (tenant_id scoping on every record + JWT RBAC),
+# sensors authenticate per-tenant with enrollment tokens, and capacity
+# is metered by the Ed25519 offline license (Gbps / sensors / modules).
+#
+# Usage:
+#   ./deploy.sh --profile saas
+#
+# Topology:
+#   nginx (TLS term) -> p22-ndr-api (x2, JWT RBAC) -> redpanda / redis
+#   p22-ndr-worker   (tiered inference consumers, HPA-scaled upstream)
+#   p22-ndr-sensor   (--with-sensor only, host-net capture agents)
+#   clickhouse       (warm analytics, per-tenant partition keys)
+#   prometheus + grafana (fleet observability)
+
+version: "3.8"
+
+x-ndr-common: &ndr-common
+  image: p22-ndr:latest
+  build:
+    context: ../..
+    dockerfile: deployment/docker/Dockerfile
+  restart: unless-stopped
+  environment: &ndr-env
+    P22_PROFILE: saas
+    P22_MODEL_PATH: /app/modelRegistry/bestModels/hybrid_cnn_bilstm_attention_best.pth
+    P22_JWT_SECRET: ${P22_JWT_SECRET:?set P22_JWT_SECRET (deploy.sh generates one)}
+    KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    REDIS_URL: redis://redis:6379
+    ENTERPRISE_CONFIG: /app/configs/enterpriseConfig.yaml
+    LICENSE_PUBLIC_KEY: /app/configs/licensing/license_signing_public.pem
+  volumes:
+    - ../../modelRegistry/bestModels:/app/modelRegistry/bestModels:ro
+    - ../../configs:/app/configs:ro
+    - ndr-logs:/app/logs
+  depends_on:
+    redis:
+      condition: service_started
+    redpanda:
+      condition: service_started
+  networks:
+    - ndr-internal
+    - ndr-edge
+
+services:
+  # ------- Control plane: multi-tenant FastAPI (SOC console + REST) -------
+  p22-ndr-api:
+    <<: *ndr-common
+    command:
+      ["python", "api/threat_detection_api.py"]
+    environment:
+      <<: *ndr-env
+      NDR_PORT: "8000"
+      WORKERS: "4"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 8G
+
+  # ------- Worker tier: tenant-partitioned tiered-inference consumers -------
+  p22-ndr-worker:
+    <<: *ndr-common
+    command:
+      ["python", "-m", "encryptedTrafficIDS.dataLoaders.streaming.kafkaTelemetryConsumerWorker"]
+    environment:
+      <<: *ndr-env
+      CONSUMER_GROUP: ndr-saas-workers
+      DEEP_SCAN_CONCURRENCY: "8"
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "8.0"
+          memory: 16G
+
+  # ------- Edge sensor agents (opt-in: ./deploy.sh --profile saas --with-sensor) -------
+  p22-ndr-sensor:
+    <<: *ndr-common
+    command:
+      ["python", "-m", "encryptedTrafficIDS.sensor.agent"]
+    environment:
+      <<: *ndr-env
+      SENSOR_ID: ${SENSOR_ID:-saas-sensor-01}
+      SENSOR_ENROLLMENT_TOKEN: ${SENSOR_ENROLLMENT_TOKEN:-}
+    profiles:
+      - sensors
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  # ------- TLS-terminating public ingress -------
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - p22-ndr-api
+    networks:
+      - ndr-edge
+
+  # ------- Tenant-partitioned telemetry bus -------
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    restart: unless-stopped
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp 2
+      - --memory 2G
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:9092
+      - --advertise-kafka-addr internal://redpanda:9092
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    networks:
+      - ndr-internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - ndr-internal
+
+  # ------- Warm analytics store (per-tenant partition keys) -------
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    restart: unless-stopped
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    networks:
+      - ndr-internal
+
+  # ------- Fleet observability -------
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    volumes:
+      - ../docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - ndr-internal
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../docker/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../docker/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+    networks:
+      - ndr-internal
+
+networks:
+  ndr-internal:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+  ndr-edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.16.0/24
+
+volumes:
+  ndr-logs:
+  redis-data:
+  redpanda-data:
+  clickhouse-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,47 @@
+# P22 Enterprise NDR - Kubernetes HPA & KEDA Kafka-Lag Autoscaling
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: p22-ids-api-hpa
+  namespace: p22-ids
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: p22-ids-api
+  minReplicas: 2
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: p22-ndr-kafka-scaler
+  namespace: p22-ids
+spec:
+  scaleTargetRef:
+    name: p22-ids-api
+  pollingInterval: 10
+  cooldownPeriod: 60
+  minReplicaCount: 2
+  maxReplicaCount: 32
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: p22-redpanda:9092
+        consumerGroup: p22-ndr-engine
+        topic: p22.ndr.flows
+        lagThreshold: "1000"
+        offsetResetPolicy: latest

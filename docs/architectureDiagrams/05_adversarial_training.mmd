@@ -1,0 +1,143 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#ffebee', 'secondaryColor': '#ffcdd2'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 ADVERSARIAL TRAINING FLOW
+    %% ===========================================
+
+    subgraph Input["📥 Training Data"]
+        X["Clean Samples X<br/>━━━━━━━━━━━━<br/>(batch, seq_len, features)"]
+        Y["True Labels Y<br/>━━━━━━━━━━━━<br/>(batch,)"]
+    end
+
+    subgraph Model["🧠 Target Model"]
+        M["Hybrid CNN-BiLSTM-Attention<br/>━━━━━━━━━━━━<br/>Trained model<br/>Requires gradients"]
+    end
+
+    subgraph Attacks["⚔️ Adversarial Attack Generation"]
+        direction TB
+        
+        subgraph FGSM["🔴 FGSM Attack"]
+            direction TB
+            F1["Forward Pass<br/>outputs = model(X)"]
+            F2["Compute Loss<br/>loss = CE(outputs, Y)"]
+            F3["Backward Pass<br/>loss.backward()"]
+            F4["Get Gradient<br/>∇X = X.grad"]
+            F5["Perturbation<br/>δ = ε × sign(∇X)"]
+            F6["Adversarial<br/>X_adv = X + δ"]
+            F7["Clamp<br/>X_adv = clamp(X_adv, 0, 1)"]
+            
+            F1 --> F2 --> F3 --> F4 --> F5 --> F6 --> F7
+        end
+        
+        subgraph PGD["🟠 PGD Attack"]
+            direction TB
+            P1["Random Init<br/>X_adv = X + uniform(-ε, ε)"]
+            P2["For i = 1 to 10:"]
+            P3["Forward Pass"]
+            P4["Backward Pass"]
+            P5["Update<br/>X_adv += α × sign(∇X)"]
+            P6["Project<br/>δ = clamp(X_adv - X, -ε, ε)"]
+            P7["X_adv = clamp(X + δ, 0, 1)"]
+            
+            P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7
+            P7 --> P2
+        end
+        
+        subgraph CW["🟡 C&W Attack"]
+            direction TB
+            CW1["Initialize δ = 0"]
+            CW2["For i = 1 to 100:"]
+            CW3["X_adv = X + δ"]
+            CW4["Compute f(X_adv)<br/>Logit difference"]
+            CW5["Loss = ‖δ‖₂ + c × f"]
+            CW6["Optimize δ<br/>Adam optimizer"]
+            
+            CW1 --> CW2 --> CW3 --> CW4 --> CW5 --> CW6
+            CW6 --> CW2
+        end
+    end
+
+    subgraph Params["⚙️ Attack Parameters"]
+        direction LR
+        PA1["FGSM<br/>━━━━━━━━━━━━<br/>ε = 0.01"]
+        PA2["PGD<br/>━━━━━━━━━━━━<br/>ε = 0.01<br/>α = 0.002<br/>steps = 10"]
+        PA3["C&W<br/>━━━━━━━━━━━━<br/>c = 1.0<br/>κ = 0<br/>steps = 100"]
+    end
+
+    subgraph MixData["🔀 Data Mixing Strategy"]
+        direction TB
+        MX1["Clean Batch<br/>━━━━━━━━━━━━<br/>50% of batch<br/>Original X"]
+        MX2["Adversarial Batch<br/>━━━━━━━━━━━━<br/>50% of batch<br/>X_adv samples"]
+        MX3["Mixed Batch<br/>━━━━━━━━━━━━<br/>Concatenate<br/>[X_clean; X_adv]"]
+    end
+
+    subgraph RobustLoss["📊 Robust Loss Calculation"]
+        direction TB
+        RL1["Clean Loss<br/>━━━━━━━━━━━━<br/>L_clean = CE(model(X), Y)"]
+        RL2["Adversarial Loss<br/>━━━━━━━━━━━━<br/>L_adv = CE(model(X_adv), Y)"]
+        RL3["Total Loss<br/>━━━━━━━━━━━━<br/>L = L_clean + α × L_adv<br/>α = 0.5"]
+    end
+
+    subgraph Training["🏋️ Robust Training Loop"]
+        direction TB
+        T1["Backpropagation<br/>L.backward()"]
+        T2["Gradient Clipping<br/>max_norm = 1.0"]
+        T3["Optimizer Step<br/>optimizer.step()"]
+        T4["LR Scheduler<br/>scheduler.step()"]
+        T5["Repeat for<br/>100 epochs"]
+    end
+
+    subgraph Evaluation["📈 Robustness Evaluation"]
+        direction LR
+        E1["Clean Accuracy<br/>━━━━━━━━━━━━<br/>Acc on clean test<br/>Target: ≥95%"]
+        E2["FGSM Accuracy<br/>━━━━━━━━━━━━<br/>Acc under FGSM<br/>Target: ≥90%"]
+        E3["PGD Accuracy<br/>━━━━━━━━━━━━<br/>Acc under PGD<br/>Target: ≥85%"]
+        E4["Robustness Score<br/>━━━━━━━━━━━━<br/>Average of<br/>all metrics"]
+    end
+
+    subgraph Output["📤 Output"]
+        OUT1["Robust Model<br/>━━━━━━━━━━━━<br/>Checkpoint .pth"]
+        OUT2["Robustness Report<br/>━━━━━━━━━━━━<br/>Metrics JSON"]
+    end
+
+    %% Connections
+    X --> M
+    Y --> M
+    M --> FGSM & PGD & CW
+
+    FGSM --> MX2
+    PGD --> MX2
+    CW --> MX2
+    X --> MX1
+
+    MX1 --> MX3
+    MX2 --> MX3
+
+    MX3 --> RL1
+    MX3 --> RL2
+    RL1 --> RL3
+    RL2 --> RL3
+
+    RL3 --> T1 --> T2 --> T3 --> T4 --> T5
+    T5 --> E1 & E2 & E3
+    E1 & E2 & E3 --> E4
+    E4 --> OUT1 & OUT2
+
+    PA1 -.-> FGSM
+    PA2 -.-> PGD
+    PA3 -.-> CW
+
+    %% Styling
+    style Input fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style Model fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style Attacks fill:#ffebee,stroke:#c62828,stroke-width:3px
+    style FGSM fill:#ffcdd2,stroke:#e53935,stroke-width:2px
+    style PGD fill:#ffab91,stroke:#ff5722,stroke-width:2px
+    style CW fill:#ffe0b2,stroke:#ff9800,stroke-width:2px
+    style Params fill:#f5f5f5,stroke:#616161,stroke-width:1px
+    style MixData fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style RobustLoss fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style Training fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    style Evaluation fill:#e1f5fe,stroke:#0288d1,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

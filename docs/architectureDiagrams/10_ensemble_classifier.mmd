@@ -1,0 +1,99 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e8f5e9'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 ENSEMBLE CLASSIFIER FLOW
+    %% ===========================================
+
+    subgraph Input["📥 Input"]
+        IN["Deep Features<br/>━━━━━━━━━━━━<br/>From Hybrid Model<br/>(N, 256)"]
+    end
+
+    subgraph FeatureExtract["🔍 Feature Extraction"]
+        FE1["Load Hybrid Model<br/>━━━━━━━━━━━━<br/>Trained weights"]
+        FE2["Forward Pass<br/>━━━━━━━━━━━━<br/>Stop before classifier"]
+        FE3["Extract Features<br/>━━━━━━━━━━━━<br/>model.extractFeatures(X)"]
+        FE4["Deep Feature Vector<br/>━━━━━━━━━━━━<br/>(N, 256)"]
+    end
+
+    subgraph BaseModels["🧩 Base Classifiers"]
+        direction TB
+        
+        subgraph RF["🌲 Random Forest"]
+            RF1["RandomForestClassifier<br/>━━━━━━━━━━━━<br/>n_estimators=100<br/>max_depth=20<br/>min_samples_split=5"]
+            RF2["Fit on features"]
+            RF3["Predictions_RF"]
+            RF4["Probabilities_RF"]
+        end
+        
+        subgraph XGB["📈 XGBoost"]
+            XGB1["XGBClassifier<br/>━━━━━━━━━━━━<br/>n_estimators=100<br/>max_depth=10<br/>learning_rate=0.1"]
+            XGB2["Fit on features"]
+            XGB3["Predictions_XGB"]
+            XGB4["Probabilities_XGB"]
+        end
+        
+        subgraph GB["📊 Gradient Boosting"]
+            GB1["GradientBoostingClassifier<br/>━━━━━━━━━━━━<br/>n_estimators=100<br/>max_depth=8<br/>learning_rate=0.1"]
+            GB2["Fit on features"]
+            GB3["Predictions_GB"]
+            GB4["Probabilities_GB"]
+        end
+    end
+
+    subgraph EnsembleMethods["🔀 Ensemble Methods"]
+        direction TB
+        
+        subgraph Voting["Hard Voting"]
+            V1["Majority Vote<br/>━━━━━━━━━━━━<br/>mode(predictions)"]
+        end
+        
+        subgraph SoftVoting["Soft Voting"]
+            SV1["Average Probabilities<br/>━━━━━━━━━━━━<br/>mean(P_rf, P_xgb, P_gb)"]
+            SV2["ArgMax<br/>━━━━━━━━━━━━<br/>Final class"]
+        end
+        
+        subgraph Stacking["Stacking"]
+            ST1["Meta-Learner Input<br/>━━━━━━━━━━━━<br/>concat(P_rf, P_xgb, P_gb)"]
+            ST2["Logistic Regression<br/>━━━━━━━━━━━━<br/>Final classifier"]
+        end
+        
+        subgraph Weighted["Weighted Voting"]
+            W1["Weights<br/>━━━━━━━━━━━━<br/>Based on val accuracy"]
+            W2["weighted_avg(P × w)"]
+        end
+    end
+
+    subgraph Output["📤 Output"]
+        OUT1["Ensemble Predictions<br/>━━━━━━━━━━━━<br/>(N,)"]
+        OUT2["Ensemble Probabilities<br/>━━━━━━━━━━━━<br/>(N, num_classes)"]
+        OUT3["Per-Model Predictions<br/>━━━━━━━━━━━━<br/>For analysis"]
+    end
+
+    %% Connections
+    IN --> FE1 --> FE2 --> FE3 --> FE4
+
+    FE4 --> RF1 --> RF2 --> RF3 & RF4
+    FE4 --> XGB1 --> XGB2 --> XGB3 & XGB4
+    FE4 --> GB1 --> GB2 --> GB3 & GB4
+
+    RF3 & XGB3 & GB3 --> V1
+    RF4 & XGB4 & GB4 --> SV1 --> SV2
+    RF4 & XGB4 & GB4 --> ST1 --> ST2
+    RF4 & XGB4 & GB4 --> W1 --> W2
+
+    V1 --> OUT1
+    SV2 --> OUT1 & OUT2
+    ST2 --> OUT1 & OUT2
+    W2 --> OUT1 & OUT2
+    RF3 & XGB3 & GB3 --> OUT3
+
+    %% Styling
+    style Input fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style FeatureExtract fill:#fff8e1,stroke:#f9a825,stroke-width:2px
+    style BaseModels fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style RF fill:#c8e6c9,stroke:#388e3c,stroke-width:1px
+    style XGB fill:#a5d6a7,stroke:#43a047,stroke-width:1px
+    style GB fill:#81c784,stroke:#4caf50,stroke-width:1px
+    style EnsembleMethods fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

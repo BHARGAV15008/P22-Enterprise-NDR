@@ -1,0 +1,131 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e8f5e9', 'secondaryColor': '#c8e6c9'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 FEATURE ENGINEERING PIPELINE
+    %% ===========================================
+
+    subgraph Input["📊 Input Data"]
+        RAW["Preprocessed<br/>Network Data<br/>━━━━━━━━━<br/>(N samples, F features)"]
+    end
+
+    subgraph BaseFeatures["📐 Base Feature Extraction"]
+        direction TB
+        
+        subgraph Statistical["Statistical Features"]
+            S1["Mean"]
+            S2["Std Dev"]
+            S3["Min/Max"]
+            S4["Percentiles<br/>25/50/75"]
+            S5["Skewness"]
+            S6["Kurtosis"]
+        end
+        
+        subgraph Flow["Flow Features"]
+            F1["Fwd Pkt Count"]
+            F2["Bwd Pkt Count"]
+            F3["Total Bytes"]
+            F4["Fwd Bytes"]
+            F5["Bwd Bytes"]
+            F6["Pkt Length<br/>Mean/Std/Max"]
+        end
+        
+        subgraph Timing["Timing Features"]
+            T1["Flow Duration"]
+            T2["IAT Mean"]
+            T3["IAT Std"]
+            T4["IAT Max"]
+            T5["Active Time"]
+            T6["Idle Time"]
+        end
+        
+        subgraph Protocol["Protocol Features"]
+            P1["Src Port"]
+            P2["Dst Port"]
+            P3["Protocol Type"]
+            P4["TCP Flags"]
+            P5["Window Size"]
+        end
+    end
+
+    subgraph NovelFeatures["⭐ Novel Feature Modules"]
+        direction TB
+        
+        subgraph TLSEntropy["🔐 TLS Entropy Analyzer"]
+            direction LR
+            TE1["Cipher Suite<br/>Entropy<br/>━━━━━━━━━<br/>Shannon entropy<br/>of cipher choices"]
+            TE2["Certificate<br/>Entropy<br/>━━━━━━━━━<br/>Cert chain<br/>randomness"]
+            TE3["Extension<br/>Entropy<br/>━━━━━━━━━<br/>TLS extensions<br/>pattern"]
+            TE4["Handshake<br/>Duration<br/>━━━━━━━━━<br/>RTT analysis<br/>timing"]
+            TE5["Cipher<br/>Strength<br/>━━━━━━━━━<br/>128/256 bit<br/>security level"]
+            TE6["PFS Check<br/>━━━━━━━━━<br/>Perfect Forward<br/>Secrecy"]
+        end
+        
+        subgraph TemporalInvariant["⏱️ Temporal Invariant Features"]
+            direction LR
+            TI1["Hurst<br/>Exponent<br/>━━━━━━━━━<br/>Long-range<br/>dependence"]
+            TI2["Fractal<br/>Dimension<br/>━━━━━━━━━<br/>Self-similarity<br/>measure"]
+            TI3["Spectral<br/>Entropy<br/>━━━━━━━━━<br/>Frequency<br/>distribution"]
+            TI4["Burst<br/>Ratio<br/>━━━━━━━━━<br/>Burstiness<br/>measure"]
+            TI5["Periodicity<br/>Strength<br/>━━━━━━━━━<br/>Dominant<br/>frequency"]
+            TI6["LRD<br/>━━━━━━━━━<br/>Long Range<br/>Dependence"]
+        end
+        
+        subgraph Directional["↔️ Directional Features"]
+            direction LR
+            D1["Bidirectional<br/>Ratio"]
+            D2["Conversation<br/>Turns"]
+            D3["Dominance<br/>Score"]
+            D4["Inter-arrival<br/>CV"]
+        end
+    end
+
+    subgraph FeatureSelection["🎯 Feature Selection"]
+        direction TB
+        
+        subgraph Methods["Selection Methods"]
+            M1["Mutual<br/>Information<br/>━━━━━━━━━<br/>I(X;Y)<br/>Relevance score"]
+            M2["Random Forest<br/>Importance<br/>━━━━━━━━━<br/>Gini importance<br/>Tree-based"]
+            M3["Chi-Square<br/>Test<br/>━━━━━━━━━<br/>χ² statistic<br/>Categorical"]
+            M4["Recursive<br/>Elimination<br/>━━━━━━━━━<br/>RFE<br/>Iterative"]
+        end
+        
+        subgraph Ensemble["Ensemble Voting"]
+            EV1["Vote if selected<br/>by ≥2 methods"]
+            EV2["Threshold: 0.5"]
+            EV3["Max Features: 100"]
+        end
+    end
+
+    subgraph Output["📤 Output"]
+        OUT1["Selected Feature<br/>Matrix<br/>━━━━━━━━━<br/>(N, 100)<br/>Top features"]
+        OUT2["Feature<br/>Importance<br/>━━━━━━━━━<br/>Ranked list<br/>with scores"]
+        OUT3["Feature<br/>Names<br/>━━━━━━━━━<br/>For explainability"]
+    end
+
+    %% Connections
+    RAW --> Statistical & Flow & Timing & Protocol
+
+    Statistical --> TLSEntropy
+    Flow --> TLSEntropy
+    Timing --> TemporalInvariant
+    Protocol --> Directional
+
+    TE1 & TE2 & TE3 & TE4 & TE5 & TE6 --> M1
+    TI1 & TI2 & TI3 & TI4 & TI5 & TI6 --> M2
+    D1 & D2 & D3 & D4 --> M3
+    
+    M1 & M2 & M3 --> M4
+    M4 --> EV1 --> EV2 --> EV3
+
+    EV3 --> OUT1 & OUT2 & OUT3
+
+    %% Styling
+    style Input fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style BaseFeatures fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style NovelFeatures fill:#e8f5e9,stroke:#2e7d32,stroke-width:3px
+    style TLSEntropy fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
+    style TemporalInvariant fill:#a5d6a7,stroke:#43a047,stroke-width:2px
+    style Directional fill:#81c784,stroke:#4caf50,stroke-width:2px
+    style FeatureSelection fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

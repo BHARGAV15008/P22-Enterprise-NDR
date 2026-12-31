@@ -1,0 +1,145 @@
+{
+  "scenarioVersion": "2.0",
+  "generatedAt": "2026-12-30T12:21:19.593966+00:00",
+  "verdicts": {
+    "normal_tls": "PASS",
+    "backup": "PASS",
+    "quic_c2": "PASS",
+    "lateral": "PASS",
+    "shadow_ai": "PASS",
+    "scan": "PASS",
+    "weak_crypto": "PASS"
+  },
+  "overall": "PASS",
+  "sections": {
+    "normal_tls": {
+      "status": "quiet",
+      "detail": "60 flows -> 0 alerts, 0 incidents",
+      "flows": 60,
+      "alerts": 0,
+      "newIncidents": 0
+    },
+    "backup": {
+      "status": "quiet",
+      "detail": "3 flows -> 0 alerts, 0 incidents",
+      "flows": 3,
+      "alerts": 0,
+      "newIncidents": 0
+    },
+    "quic_c2": {
+      "status": "alert",
+      "detail": "12 flows -> 12 alerts, 19 incidents",
+      "flows": 12,
+      "alerts": 12,
+      "newIncidents": 19
+    },
+    "lateral": {
+      "status": "quiet",
+      "detail": "12 flows -> 0 alerts, 12 incidents",
+      "flows": 12,
+      "alerts": 0,
+      "newIncidents": 12
+    },
+    "shadow_ai": {
+      "status": "quiet",
+      "detail": "1 flows -> 0 alerts, 0 incidents",
+      "flows": 1,
+      "alerts": 0,
+      "newIncidents": 0
+    },
+    "scan": {
+      "status": "quiet",
+      "detail": "16 flows -> 0 alerts, 8 incidents",
+      "flows": 16,
+      "alerts": 0,
+      "newIncidents": 8
+    },
+    "weak_crypto": {
+      "status": "quiet",
+      "detail": "1 flows -> 0 alerts, 0 incidents",
+      "flows": 1,
+      "alerts": 0,
+      "newIncidents": 0
+    }
+  },
+  "incidents": [
+    {
+      "incidentId": "INC-SIMCORP-1798633278-00006",
+      "title": "Internal service scanning detected",
+      "severity": "medium",
+      "entity": "10.20.2.99",
+      "mitre": [
+        "T1046"
+      ],
+      "confidence": 0.64
+    },
+    {
+      "incidentId": "INC-SIMCORP-1798633278-00005",
+      "title": "East-west lateral movement in progress",
+      "severity": "high",
+      "entity": "10.20.2.99",
+      "mitre": [
+        "T1021.004",
+        "T1021"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "incidentId": "INC-SIMCORP-1798633278-00004",
+      "title": "Unauthorized AI/LLM service usage with data egress",
+      "severity": "high",
+      "entity": "10.20.1.88",
+      "mitre": [
+        "T1048.02"
+      ],
+      "confidence": 0.773
+    },
+    {
+      "incidentId": "INC-SIMCORP-1798633277-00003",
+      "title": "East-west lateral movement in progress",
+      "severity": "high",
+      "entity": "10.20.1.66",
+      "mitre": [
+        "T1021.002",
+        "T1021"
+      ],
+      "confidence": 0.85
+    },
+    {
+      "incidentId": "INC-SIMCORP-1798633277-00002",
+      "title": "Known malware TLS fingerprint observed",
+      "severity": "critical",
+      "entity": "10.20.1.66",
+      "mitre": [
+        "T1588"
+      ],
+      "confidence": 0.99
+    },
+    {
+      "incidentId": "INC-SIMCORP-1798633277-00001",
+      "title": "Encrypted C2 beaconing detected",
+      "severity": "critical",
+      "entity": "10.20.1.66",
+      "mitre": [
+        "T1573"
+      ],
+      "confidence": 0.7
+    }
+  ],
+  "cryptoPosture": {
+    "totalAssets": 1,
+    "averageComplianceScore": 45.0,
+    "pqReadiness": {
+      "ready": 0,
+      "transition": 0,
+      "vulnerable": 1,
+      "unknown": 0
+    }
+  },
+  "shadowAi": {
+    "totalDetections": 1,
+    "providers": [
+      "Perplexity"
+    ]
+  }
+}

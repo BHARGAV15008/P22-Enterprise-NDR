@@ -1,0 +1,178 @@
+%%{init: {'theme': 'base'}}%%
+
+sequenceDiagram
+    autonumber
+    
+    participant User as 👤 User
+    participant CLI as 🖥️ CLI
+    participant DataSvc as 📁 Data Service
+    participant FeatSvc as 🎯 Feature Service
+    participant ModelSvc as 🧠 Model Service
+    participant EnsembleSvc as 🔀 Ensemble Service
+    participant AdvSvc as 🛡️ Adversarial Service
+    participant EvalSvc as 📊 Evaluation Service
+    participant OutSvc as 📤 Output Service
+
+    Note over User,OutSvc: 🚀 P22 ENCRYPTED TRAFFIC IDS - END-TO-END EXECUTION FLOW
+
+    %% ===== DATA LOADING PHASE =====
+    rect rgb(225, 245, 254)
+        Note over CLI,DataSvc: 📥 PHASE 1: Data Loading & Preprocessing
+        
+        User->>+CLI: python main.py run --data traffic.csv
+        CLI->>+DataSvc: load_dataset(path, format)
+        
+        DataSvc->>DataSvc: Detect file format (CSV/PCAP/ARFF)
+        DataSvc->>DataSvc: Load data with appropriate loader
+        DataSvc->>DataSvc: Handle missing values (mean/median)
+        DataSvc->>DataSvc: Remove outliers (IQR method)
+        DataSvc->>DataSvc: Encode categorical features
+        DataSvc->>DataSvc: Normalize (MinMax/Standard)
+        DataSvc->>DataSvc: Balance classes (SMOTE)
+        DataSvc->>DataSvc: Split: Train(64%)/Val(16%)/Test(20%)
+        
+        DataSvc-->>-CLI: Preprocessed DataFrames
+    end
+
+    %% ===== FEATURE ENGINEERING PHASE =====
+    rect rgb(232, 245, 233)
+        Note over CLI,FeatSvc: 🎯 PHASE 2: Feature Engineering
+        
+        CLI->>+FeatSvc: extract_features(data)
+        
+        FeatSvc->>FeatSvc: Extract base features (statistical)
+        FeatSvc->>FeatSvc: Extract flow features (packet counts)
+        FeatSvc->>FeatSvc: Extract timing features (IAT)
+        
+        Note over FeatSvc: ⭐ Novel Features
+        FeatSvc->>FeatSvc: TLS Entropy Analysis
+        FeatSvc->>FeatSvc: Temporal Invariant Features
+        FeatSvc->>FeatSvc: Hurst exponent, Fractal dimension
+        
+        FeatSvc->>FeatSvc: Feature Selection (MI, RF, Chi-sq)
+        FeatSvc->>FeatSvc: Ensemble voting (threshold=0.5)
+        FeatSvc->>FeatSvc: Select top 100 features
+        
+        FeatSvc-->>-CLI: Feature Matrix (N, 100)
+    end
+
+    %% ===== TIME SERIES CONVERSION =====
+    rect rgb(255, 253, 231)
+        Note over CLI,FeatSvc: ⏱️ PHASE 3: Time Series Conversion
+        
+        CLI->>+FeatSvc: convert_to_timeseries(features)
+        
+        FeatSvc->>FeatSvc: Create sliding windows (size=10)
+        FeatSvc->>FeatSvc: Generate sequences (N, W, F)
+        FeatSvc->>FeatSvc: Save as NPZ format
+        
+        FeatSvc-->>-CLI: Time Series Data (N, 10, 100)
+    end
+
+    %% ===== MODEL TRAINING PHASE =====
+    rect rgb(252, 228, 236)
+        Note over CLI,ModelSvc: 🧠 PHASE 4: Model Training
+        
+        CLI->>+ModelSvc: train_model(data, config)
+        
+        ModelSvc->>ModelSvc: Initialize HybridCnnBiLstmAttention
+        ModelSvc->>ModelSvc: Move model to GPU (if available)
+        
+        loop Training Loop (100 epochs)
+            ModelSvc->>ModelSvc: Forward pass through CNN
+            ModelSvc->>ModelSvc: Forward pass through BiLSTM
+            ModelSvc->>ModelSvc: Apply Multi-Head Attention
+            ModelSvc->>ModelSvc: Temporal aggregation
+            ModelSvc->>ModelSvc: Classification head
+            ModelSvc->>ModelSvc: Calculate loss (CrossEntropy/Focal)
+            ModelSvc->>ModelSvc: Backpropagation
+            ModelSvc->>ModelSvc: Gradient clipping (max=1.0)
+            ModelSvc->>ModelSvc: Optimizer step (AdamW)
+            ModelSvc->>ModelSvc: Validate on val set
+            ModelSvc->>ModelSvc: Check early stopping
+            ModelSvc->>ModelSvc: Update LR scheduler
+        end
+        
+        ModelSvc->>ModelSvc: Save best checkpoint
+        
+        ModelSvc-->>-CLI: Trained Hybrid Model
+    end
+
+    %% ===== ENSEMBLE PHASE =====
+    rect rgb(255, 249, 196)
+        Note over CLI,EnsembleSvc: 🔀 PHASE 5: Ensemble Classification
+        
+        CLI->>+EnsembleSvc: build_ensemble(deep_features)
+        
+        EnsembleSvc->>EnsembleSvc: Extract deep features from hybrid model
+        EnsembleSvc->>EnsembleSvc: Train Random Forest (n=100)
+        EnsembleSvc->>EnsembleSvc: Train XGBoost (n=100)
+        EnsembleSvc->>EnsembleSvc: Train Gradient Boosting (n=100)
+        EnsembleSvc->>EnsembleSvc: Soft voting aggregation
+        
+        EnsembleSvc-->>-CLI: Ensemble Predictions
+    end
+
+    %% ===== ADVERSARIAL TRAINING PHASE =====
+    rect rgb(255, 235, 238)
+        Note over CLI,AdvSvc: 🛡️ PHASE 6: Adversarial Training
+        
+        CLI->>+AdvSvc: adversarial_training(model, data)
+        
+        AdvSvc->>AdvSvc: Generate FGSM examples (ε=0.01)
+        AdvSvc->>AdvSvc: Generate PGD examples (10 steps)
+        AdvSvc->>AdvSvc: Generate C&W examples (100 steps)
+        
+        loop Robust Training Loop
+            AdvSvc->>AdvSvc: Mix clean (50%) + adversarial (50%)
+            AdvSvc->>AdvSvc: L_total = L_clean + α×L_adv
+            AdvSvc->>AdvSvc: Backpropagation
+            AdvSvc->>AdvSvc: Update weights
+        end
+        
+        AdvSvc-->>-CLI: Robust Model
+    end
+
+    %% ===== EVALUATION PHASE =====
+    rect rgb(243, 229, 245)
+        Note over CLI,EvalSvc: 📊 PHASE 7: Evaluation
+        
+        CLI->>+EvalSvc: evaluate(model, test_data)
+        
+        EvalSvc->>EvalSvc: Calculate Accuracy
+        EvalSvc->>EvalSvc: Calculate Precision/Recall
+        EvalSvc->>EvalSvc: Calculate F1-Score
+        EvalSvc->>EvalSvc: Calculate ROC-AUC
+        EvalSvc->>EvalSvc: Calculate Detection Rate
+        EvalSvc->>EvalSvc: Calculate False Alarm Rate
+        
+        Note over EvalSvc: Robustness Evaluation
+        EvalSvc->>EvalSvc: FGSM attack accuracy
+        EvalSvc->>EvalSvc: PGD attack accuracy
+        EvalSvc->>EvalSvc: Cross-dataset validation
+        
+        EvalSvc->>EvalSvc: Generate confusion matrix
+        EvalSvc->>EvalSvc: Generate ROC curves
+        EvalSvc->>EvalSvc: Generate learning curves
+        
+        EvalSvc-->>-CLI: Metrics Report
+    end
+
+    %% ===== OUTPUT PHASE =====
+    rect rgb(232, 234, 246)
+        Note over CLI,OutSvc: 📤 PHASE 8: Output Generation
+        
+        CLI->>+OutSvc: generate_outputs(results)
+        
+        OutSvc->>OutSvc: Save model checkpoint (.pth)
+        OutSvc->>OutSvc: Export metrics (JSON)
+        OutSvc->>OutSvc: Generate visualizations (PNG)
+        OutSvc->>OutSvc: Create final report (PDF/HTML)
+        OutSvc->>OutSvc: Log to audit trail
+        
+        OutSvc-->>-CLI: Results & Reports
+        
+        CLI-->>User: ✅ Pipeline Complete!
+    end
+
+    Note over User,OutSvc: 🎯 KPIs: Accuracy≥95%, FAR≤2%, DR≥95%, F1≥0.90, Adversarial≥90%

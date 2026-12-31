@@ -1,0 +1,111 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e1f5fe', 'secondaryColor': '#b3e5fc'}}}%%
+
+flowchart LR
+    %% ===========================================
+    %% P22 INFERENCE PIPELINE
+    %% ===========================================
+
+    subgraph Input["📥 Input"]
+        direction TB
+        I1["Single Flow<br/>━━━━━━━━━━━━<br/>Real-time<br/>detection"]
+        I2["Batch File<br/>━━━━━━━━━━━━<br/>CSV/PCAP<br/>batch processing"]
+        I3["Stream<br/>━━━━━━━━━━━━<br/>WebSocket<br/>continuous"]
+    end
+
+    subgraph Preprocessing["⚙️ Preprocessing"]
+        direction TB
+        P1["Load Data<br/>━━━━━━━━━━━━<br/>Parse input format"]
+        P2["Apply Transforms<br/>━━━━━━━━━━━━<br/>Same as training"]
+        P3["Feature Extract<br/>━━━━━━━━━━━━<br/>Base + Novel"]
+        P4["Normalize<br/>━━━━━━━━━━━━<br/>Load saved scaler<br/>transform(X)"]
+        P5["To Tensor<br/>━━━━━━━━━━━━<br/>torch.FloatTensor"]
+    end
+
+    subgraph ModelLoad["🧠 Model Loading"]
+        direction TB
+        ML1["Load Checkpoint<br/>━━━━━━━━━━━━<br/>torch.load()"]
+        ML2["Initialize Model<br/>━━━━━━━━━━━━<br/>Same architecture"]
+        ML3["Load Weights<br/>━━━━━━━━━━━━<br/>load_state_dict()"]
+        ML4["Set Eval Mode<br/>━━━━━━━━━━━━<br/>model.eval()"]
+        ML5["Move to Device<br/>━━━━━━━━━━━━<br/>GPU if available"]
+    end
+
+    subgraph Inference["⚡ Inference"]
+        direction TB
+        INF1["torch.no_grad()"]
+        INF2["Forward Pass<br/>━━━━━━━━━━━━<br/>logits = model(X)"]
+        INF3["Get Logits<br/>━━━━━━━━━━━━<br/>(batch, num_classes)"]
+    end
+
+    subgraph PostProcess["📊 Post-Processing"]
+        direction TB
+        PP1["Softmax<br/>━━━━━━━━━━━━<br/>probabilities"]
+        PP2["ArgMax<br/>━━━━━━━━━━━━<br/>predicted class"]
+        PP3["Confidence<br/>━━━━━━━━━━━━<br/>max probability"]
+        PP4["Threat Score<br/>━━━━━━━━━━━━<br/>1 - P(normal)"]
+        PP5["Risk Level<br/>━━━━━━━━━━━━<br/>Low/Med/High/Critical"]
+    end
+
+    subgraph RiskMapping["🎯 Risk Mapping"]
+        direction TB
+        RM1{{"Threat Score"}}
+        RM2["< 0.3<br/>━━━━━━━━━━━━<br/>🟢 LOW"]
+        RM3["0.3 - 0.6<br/>━━━━━━━━━━━━<br/>🟡 MEDIUM"]
+        RM4["0.6 - 0.8<br/>━━━━━━━━━━━━<br/>🟠 HIGH"]
+        RM5["> 0.8<br/>━━━━━━━━━━━━<br/>🔴 CRITICAL"]
+    end
+
+    subgraph Explainability["🔍 Explainability (Optional)"]
+        direction TB
+        EX1["SHAP Values<br/>━━━━━━━━━━━━<br/>Feature importance"]
+        EX2["LIME<br/>━━━━━━━━━━━━<br/>Local explanations"]
+        EX3["Attention Weights<br/>━━━━━━━━━━━━<br/>Model focus"]
+    end
+
+    subgraph Output["📤 Output"]
+        direction TB
+        OUT1["ThreatPrediction<br/>━━━━━━━━━━━━<br/>• flow_id<br/>• threat_class<br/>• threat_score<br/>• confidence<br/>• risk_level"]
+        OUT2["JSON Response<br/>━━━━━━━━━━━━<br/>API response"]
+        OUT3["Alert<br/>━━━━━━━━━━━━<br/>If HIGH/CRITICAL"]
+        OUT4["Log Entry<br/>━━━━━━━━━━━━<br/>Audit trail"]
+    end
+
+    %% Connections
+    I1 --> P1
+    I2 --> P1
+    I3 --> P1
+
+    P1 --> P2 --> P3 --> P4 --> P5
+
+    P5 --> ML1
+    ML1 --> ML2 --> ML3 --> ML4 --> ML5
+
+    ML5 --> INF1 --> INF2 --> INF3
+
+    INF3 --> PP1 --> PP2 --> PP3 --> PP4 --> PP5
+
+    PP5 --> RM1
+    RM1 -->|"<0.3"| RM2
+    RM1 -->|"0.3-0.6"| RM3
+    RM1 -->|"0.6-0.8"| RM4
+    RM1 -->|">0.8"| RM5
+
+    PP3 --> EX1 --> EX2 --> EX3
+
+    RM2 --> OUT1
+    RM3 --> OUT1
+    RM4 --> OUT1 & OUT3
+    RM5 --> OUT1 & OUT3
+    EX3 --> OUT1
+
+    OUT1 --> OUT2 & OUT4
+
+    %% Styling
+    style Input fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style Preprocessing fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style ModelLoad fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style Inference fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style PostProcess fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    style RiskMapping fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    style Explainability fill:#e0f2f1,stroke:#00695c,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

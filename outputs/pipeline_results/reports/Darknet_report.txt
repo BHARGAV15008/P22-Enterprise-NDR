@@ -1,0 +1,44 @@
+======================================================================
+  P22 ENCRYPTED TRAFFIC IDS - EVALUATION REPORT
+======================================================================
+
+Dataset: Darknet
+Generated: 2026-02-08 18:26:36
+
+--------------------------------------------------
+  CLASSIFICATION METRICS
+--------------------------------------------------
+  Accuracy:          98.28%
+  Precision:         98.28%
+  Recall:            98.28%
+  F1 Score:          98.28%
+  Balanced Accuracy: 95.69%
+  ROC-AUC:           0.9993
+  MCC:               0.9635
+  Cohen's Kappa:     0.9635
+
+--------------------------------------------------
+  PER-CLASS METRICS
+--------------------------------------------------
+  Non-Tor:
+    Precision: 99.92%
+    Recall:    99.76%
+    F1 Score:  99.84%
+    Support:   22089
+  NonVPN:
+    Precision: 94.29%
+    Recall:    95.50%
+    F1 Score:  94.89%
+    Support:   4773
+  Tor:
+    Precision: 90.88%
+    Recall:    93.17%
+    F1 Score:  92.01%
+    Support:   278
+  VPN:
+    Precision: 94.99%
+    Recall:    94.35%
+    F1 Score:  94.67%
+    Support:   4584
+
+======================================================================

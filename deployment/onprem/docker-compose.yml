@@ -1,0 +1,157 @@
+# P22 Enterprise NDR — Air-Gapped On-Premises Profile
+# =============================================================
+# For regulated / classified / no-egress networks. NOTHING in this
+# stack reaches out to the internet:
+#   * every image is local (built by the airgap bundle, pull never)
+#   * no external ports — the SOC console is reached over the corp LAN
+#   * the AI narrative engine is deterministic and 100% on-prem
+#     (no external LLM API calls anywhere in the codebase)
+#   * license keys are Ed25519-signed files — offline validation
+#
+# Usage (after building the airgap bundle):
+#   ./deploy.sh --profile onprem
+#
+# Bundle build (on a connected staging host):
+#   docker compose -f deployment/onprem/docker-compose.yml build
+#   docker save $(docker compose -f deployment/onprem/docker-compose.yml config --images) \
+#     -o p22-airgap-images.tar
+#   tar czf p22-airgap-bundle.tgz deployment/ modelRegistry/ configs/ \
+#     p22-airgap-images.tar
+
+version: "3.8"
+
+x-ndr-onprem: &ndr-onprem
+  image: p22-ndr:onprem
+  pull_policy: never
+  restart: unless-stopped
+  environment: &ndr-env
+    P22_PROFILE: onprem
+    P22_MODEL_PATH: /app/modelRegistry/bestModels/hybrid_cnn_bilstm_attention_best.pth
+    P22_JWT_SECRET: ${P22_JWT_SECRET:?set P22_JWT_SECRET}
+    KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+    REDIS_URL: redis://redis:6379
+    ENTERPRISE_CONFIG: /app/configs/enterpriseConfig.yaml
+    LICENSE_PUBLIC_KEY: /app/configs/licensing/license_signing_public.pem
+    P22_TELEMETRY_EGRESS: disabled
+  volumes:
+    - ../../modelRegistry/bestModels:/app/modelRegistry/bestModels:ro
+    - ../../configs:/app/configs:ro
+    - ndr-logs:/app/logs
+    - pcap-spool:/data/pcap
+  depends_on:
+    redis:
+      condition: service_started
+    redpanda:
+      condition: service_started
+  networks:
+    - ndr-lan
+
+services:
+  # ------- Control plane: same image, single replica, LAN-facing -------
+  p22-ndr-api:
+    <<: *ndr-onprem
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+    command: ["python", "api/threat_detection_api.py"]
+    environment:
+      <<: *ndr-env
+      NDR_PORT: "8000"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          cpus: "8.0"
+          memory: 16G
+
+  # ------- Worker tier: tiered inference consumers (scale per site) -------
+  p22-ndr-worker:
+    <<: *ndr-onprem
+    command:
+      ["python", "-m", "encryptedTrafficIDS.dataLoaders.streaming.kafkaTelemetryConsumerWorker"]
+    environment:
+      <<: *ndr-env
+      CONSUMER_GROUP: ndr-onprem-workers
+      DEEP_SCAN_CONCURRENCY: "8"
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "8.0"
+          memory: 16G
+
+  # ------- Edge sensor agents: SPAN/TAP capture, SQLite spool, 60s PCAP ring -------
+  p22-ndr-sensor:
+    <<: *ndr-onprem
+    command: ["python", "-m", "encryptedTrafficIDS.sensor.agent"]
+    environment:
+      <<: *ndr-env
+      SENSOR_ID: ${SENSOR_ID:-onprem-sensor-01}
+      SENSOR_ENROLLMENT_TOKEN: ${SENSOR_ENROLLMENT_TOKEN:-}
+      SENSOR_PCAP_RING_SECONDS: "60"
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    profiles:
+      - sensors
+
+  # ------- Local-only message bus -------
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    pull_policy: never
+    restart: unless-stopped
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp 2
+      - --memory 2G
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:9092
+      - --advertise-kafka-addr internal://redpanda:9092
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    networks:
+      - ndr-lan
+
+  redis:
+    image: redis:7-alpine
+    pull_policy: never
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - ndr-lan
+
+  # ------- Warm analytics + forensics stores (LAN-only, no exposed ports) -------
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    pull_policy: never
+    restart: unless-stopped
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    networks:
+      - ndr-lan
+
+networks:
+  ndr-lan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
+
+volumes:
+  ndr-logs:
+  pcap-spool:
+  redis-data:
+  redpanda-data:
+  clickhouse-data:

@@ -1,0 +1,239 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e1f5fe', 'primaryTextColor': '#01579b', 'primaryBorderColor': '#0288d1', 'lineColor': '#0288d1', 'secondaryColor': '#fff3e0', 'tertiaryColor': '#e8f5e9'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 ENCRYPTED TRAFFIC IDS - MASTER WORKFLOW
+    %% ===========================================
+
+    subgraph InputLayer["📥 INPUT LAYER"]
+        direction LR
+        CSV[("📄 CSV Files<br/>━━━━━━━━━━<br/>• CIC-IDS2017<br/>• UNSW-NB15<br/>• Darknet<br/>• HIKARI 2021")]
+        PCAP[("📦 PCAP Files<br/>━━━━━━━━━━<br/>• Raw Packets<br/>• Network Captures<br/>• CICFlowMeter")]
+        ARFF[("📊 ARFF Files<br/>━━━━━━━━━━<br/>• VPN Scenarios<br/>• Time Windows<br/>• 15s/30s/60s/120s")]
+        LIVE[("🔴 Live Traffic<br/>━━━━━━━━━━<br/>• Real-time<br/>• Streaming<br/>• Network TAP")]
+    end
+
+    subgraph DataProcessing["🔄 DATA PROCESSING LAYER"]
+        direction TB
+        
+        subgraph Ingestion["Data Ingestion"]
+            DI1[CSV Loader<br/>Pandas]
+            DI2[PCAP Loader<br/>CICFlowMeter]
+            DI3[ARFF Loader<br/>scipy.io]
+        end
+        
+        subgraph Preprocessing["Preprocessing Pipeline"]
+            PP1[Handle Missing<br/>Values]
+            PP2[Remove Outliers<br/>IQR/Z-Score]
+            PP3[Encode Categorical<br/>LabelEncoder]
+            PP4[Normalize<br/>MinMax/Standard]
+            PP5[Balance Classes<br/>SMOTE]
+        end
+        
+        subgraph TimeSeries["Time Series Conversion"]
+            TS1[Window Creation<br/>size=10]
+            TS2[Sequence<br/>Generation]
+            TS3[NPZ Export]
+        end
+    end
+
+    subgraph FeatureEngineering["🎯 FEATURE ENGINEERING LAYER"]
+        direction TB
+        
+        subgraph BaseFeatures["Base Features"]
+            BF1[Statistical<br/>mean/std/min/max]
+            BF2[Flow Features<br/>pkt_count/bytes]
+            BF3[Timing Features<br/>IAT/duration]
+            BF4[Protocol<br/>port/protocol]
+        end
+        
+        subgraph NovelFeatures["⭐ Novel Features"]
+            subgraph TLS["TLS Entropy"]
+                TLS1[Cipher Suite Entropy]
+                TLS2[Certificate Entropy]
+                TLS3[Handshake Duration]
+            end
+            
+            subgraph TI["Temporal Invariant"]
+                TI1[Hurst Exponent]
+                TI2[Fractal Dimension]
+                TI3[Spectral Entropy]
+                TI4[Burst Ratio]
+            end
+        end
+        
+        subgraph Selection["Feature Selection"]
+            FS1[Mutual Information]
+            FS2[RF Importance]
+            FS3[Chi-Square]
+            FS4[Ensemble Voting<br/>threshold=0.5]
+        end
+    end
+
+    subgraph ModelLayer["🧠 MODEL LAYER"]
+        direction TB
+        
+        subgraph HybridModel["Hybrid CNN-BiLSTM-Attention"]
+            subgraph CNNBlock["CNN Module"]
+                CNN1["Conv1D(in→64)"]
+                CNN2["Conv1D(64→128)"]
+                CNN3["Conv1D(128→256)"]
+            end
+            
+            subgraph LSTMBlock["BiLSTM Module"]
+                LSTM1["BiLSTM Layer 1<br/>hidden=128"]
+                LSTM2["BiLSTM Layer 2<br/>hidden=128"]
+            end
+            
+            subgraph AttentionBlock["Attention"]
+                ATT1["Multi-Head<br/>8 heads"]
+                ATT2["Temporal<br/>Aggregation"]
+            end
+            
+            subgraph ClassifierBlock["Classifier"]
+                CLS1["Dense(256→128)"]
+                CLS2["Dense(128→64)"]
+                CLS3["Dense(64→N)"]
+            end
+        end
+        
+        subgraph EnsembleModel["Ensemble Classifiers"]
+            ENS1[Random Forest<br/>n=100]
+            ENS2[XGBoost<br/>n=100]
+            ENS3[Gradient Boosting<br/>n=100]
+            ENS4[Soft Voting]
+        end
+    end
+
+    subgraph AdversarialLayer["🛡️ ADVERSARIAL TRAINING"]
+        direction LR
+        
+        subgraph Attacks["Attack Methods"]
+            ATK1["FGSM<br/>ε=0.01"]
+            ATK2["PGD<br/>ε=0.01, steps=10"]
+            ATK3["C&W<br/>c=1.0, steps=100"]
+        end
+        
+        subgraph RobustTraining["Robust Training"]
+            RT1[Mix Clean +<br/>Adversarial]
+            RT2["Loss = L_clean +<br/>α·L_adv"]
+        end
+    end
+
+    subgraph EvaluationLayer["📊 EVALUATION LAYER"]
+        direction LR
+        
+        subgraph Metrics["Metrics"]
+            MET1[Accuracy]
+            MET2[Precision/Recall]
+            MET3[F1-Score]
+            MET4[ROC-AUC]
+            MET5[Detection Rate]
+            MET6[False Alarm Rate]
+        end
+        
+        subgraph Robustness["Robustness"]
+            ROB1[FGSM Accuracy]
+            ROB2[PGD Accuracy]
+            ROB3[Cross-Dataset]
+        end
+        
+        subgraph Visualization["Visualization"]
+            VIZ1[Confusion Matrix]
+            VIZ2[ROC Curves]
+            VIZ3[Learning Curves]
+        end
+    end
+
+    subgraph DeploymentLayer["🚀 DEPLOYMENT LAYER"]
+        direction TB
+        
+        subgraph APIs["FastAPI Services"]
+            API1["Data Service<br/>:8001"]
+            API2["Feature Service<br/>:8002"]
+            API3["Model Service<br/>:8003"]
+            API4["Inference Service<br/>:8004"]
+            API5["Threat Detection<br/>:8000"]
+        end
+        
+        subgraph Container["Containerization"]
+            DOC1[Docker]
+            DOC2[docker-compose]
+        end
+        
+        subgraph Orchestration["Orchestration"]
+            K8S1[Kubernetes]
+            K8S2[Helm Charts]
+        end
+        
+        subgraph Monitoring["Monitoring"]
+            MON1[Prometheus]
+            MON2[Grafana]
+        end
+    end
+
+    subgraph OutputLayer["📤 OUTPUT LAYER"]
+        direction LR
+        OUT1["🎯 Threat<br/>Predictions"]
+        OUT2["🔔 Security<br/>Alerts"]
+        OUT3["📋 Analysis<br/>Reports"]
+        OUT4["📝 Audit<br/>Logs"]
+    end
+
+    %% Connections
+    CSV --> DI1
+    PCAP --> DI2
+    ARFF --> DI3
+    LIVE --> DI1
+
+    DI1 --> PP1
+    DI2 --> PP1
+    DI3 --> PP1
+
+    PP1 --> PP2 --> PP3 --> PP4 --> PP5
+    PP5 --> TS1 --> TS2 --> TS3
+
+    TS3 --> BF1 & BF2 & BF3 & BF4
+
+    BF1 --> TLS1
+    BF2 --> TLS2
+    BF3 --> TLS3
+    BF3 --> TI1 & TI2 & TI3 & TI4
+
+    TLS1 & TLS2 & TLS3 --> FS1
+    TI1 & TI2 & TI3 & TI4 --> FS2
+    FS1 & FS2 --> FS3 --> FS4
+
+    FS4 --> CNN1 --> CNN2 --> CNN3
+    CNN3 --> LSTM1 --> LSTM2
+    LSTM2 --> ATT1 --> ATT2
+    ATT2 --> CLS1 --> CLS2 --> CLS3
+
+    CLS3 --> ENS1 & ENS2 & ENS3
+    ENS1 & ENS2 & ENS3 --> ENS4
+
+    ENS4 --> ATK1 & ATK2 & ATK3
+    ATK1 & ATK2 & ATK3 --> RT1 --> RT2
+
+    RT2 --> MET1 & MET2 & MET3 & MET4 & MET5 & MET6
+    RT2 --> ROB1 & ROB2 & ROB3
+    MET1 --> VIZ1
+    MET4 --> VIZ2
+    MET3 --> VIZ3
+
+    VIZ1 & VIZ2 & VIZ3 --> API1 & API2 & API3 & API4 & API5
+    API1 & API2 & API3 & API4 & API5 --> DOC1 --> DOC2
+    DOC2 --> K8S1 --> K8S2
+    K8S2 --> MON1 --> MON2
+
+    MON2 --> OUT1 & OUT2 & OUT3 & OUT4
+
+    %% Styling
+    style InputLayer fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    style DataProcessing fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style FeatureEngineering fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style ModelLayer fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    style AdversarialLayer fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style EvaluationLayer fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style DeploymentLayer fill:#e0f2f1,stroke:#00695c,stroke-width:2px
+    style OutputLayer fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

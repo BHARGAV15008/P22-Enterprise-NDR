@@ -1,0 +1,163 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e0f2f1', 'secondaryColor': '#b2dfdb'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 MICROSERVICES & DEPLOYMENT ARCHITECTURE
+    %% ===========================================
+
+    subgraph Clients["👥 Client Layer"]
+        direction LR
+        CLI["🖥️ CLI<br/>━━━━━━━━━━━━<br/>python main.py<br/>Click interface"]
+        WEB["🌐 Web UI<br/>━━━━━━━━━━━━<br/>React/Vue<br/>Dashboard"]
+        API_EXT["🔌 External APIs<br/>━━━━━━━━━━━━<br/>REST/gRPC<br/>Third-party"]
+        SIEM["🛡️ SIEM<br/>━━━━━━━━━━━━<br/>Splunk/ELK<br/>Integration"]
+    end
+
+    subgraph Gateway["🚪 API Gateway"]
+        LB["Load Balancer<br/>━━━━━━━━━━━━<br/>nginx / Traefik<br/>SSL Termination<br/>Rate Limiting"]
+        AUTH["Auth Service<br/>━━━━━━━━━━━━<br/>JWT Tokens<br/>API Keys"]
+    end
+
+    subgraph Services["🔧 Microservices Layer"]
+        direction TB
+        
+        subgraph DataService["📁 Data Service :8001"]
+            DS1["/ingest/csv<br/>Upload CSV"]
+            DS2["/ingest/pcap<br/>Upload PCAP"]
+            DS3["/ingest/arff<br/>Upload ARFF"]
+            DS4["/preprocess<br/>Clean data"]
+            DS5["/health<br/>Health check"]
+        end
+        
+        subgraph FeatureService["🎯 Feature Service :8002"]
+            FS1["/extract<br/>Base features"]
+            FS2["/engineer<br/>Novel features"]
+            FS3["/select<br/>Feature selection"]
+            FS4["/transform<br/>Apply scaler"]
+            FS5["/health<br/>Health check"]
+        end
+        
+        subgraph ModelService["🧠 Model Service :8003"]
+            MS1["/train<br/>Train model"]
+            MS2["/predict<br/>Single prediction"]
+            MS3["/load<br/>Load checkpoint"]
+            MS4["/save<br/>Save model"]
+            MS5["/health<br/>Health check"]
+        end
+        
+        subgraph InferenceService["⚡ Inference Service :8004"]
+            IS1["/detect<br/>Real-time detection"]
+            IS2["/batch<br/>Batch processing"]
+            IS3["/explain<br/>SHAP/LIME"]
+            IS4["/stream<br/>WebSocket"]
+            IS5["/health<br/>Health check"]
+        end
+        
+        subgraph ThreatAPI["🔴 Threat Detection API :8000"]
+            TA1["/api/v1/detect<br/>Main endpoint"]
+            TA2["/api/v1/analyze<br/>Deep analysis"]
+            TA3["/api/v1/report<br/>Get reports"]
+            TA4["/status<br/>System status"]
+            TA5["/health<br/>Health check"]
+        end
+    end
+
+    subgraph Storage["💾 Storage Layer"]
+        direction LR
+        REDIS[("🔴 Redis<br/>━━━━━━━━━━━━<br/>Cache<br/>Session store<br/>Rate limiting")]
+        POSTGRES[("🐘 PostgreSQL<br/>━━━━━━━━━━━━<br/>Metadata<br/>Results<br/>Audit logs")]
+        S3[("📦 S3/MinIO<br/>━━━━━━━━━━━━<br/>Models<br/>Datasets<br/>Artifacts")]
+        ELASTIC[("🔍 Elasticsearch<br/>━━━━━━━━━━━━<br/>Log indexing<br/>Search")]
+    end
+
+    subgraph Container["🐳 Containerization"]
+        direction TB
+        
+        subgraph Docker["Docker"]
+            D1["Dockerfile<br/>━━━━━━━━━━━━<br/>Multi-stage build<br/>Python 3.9-slim"]
+            D2["docker-compose.yml<br/>━━━━━━━━━━━━<br/>All services<br/>Networks<br/>Volumes"]
+        end
+        
+        subgraph Images["Container Images"]
+            I1["p22-data-service"]
+            I2["p22-feature-service"]
+            I3["p22-model-service"]
+            I4["p22-inference-service"]
+            I5["p22-threat-api"]
+        end
+    end
+
+    subgraph Orchestration["☸️ Kubernetes Orchestration"]
+        direction TB
+        
+        subgraph K8sResources["K8s Resources"]
+            K1["Deployments<br/>━━━━━━━━━━━━<br/>Replica sets<br/>Rolling updates"]
+            K2["Services<br/>━━━━━━━━━━━━<br/>ClusterIP<br/>LoadBalancer"]
+            K3["ConfigMaps<br/>━━━━━━━━━━━━<br/>Configuration<br/>Environment"]
+            K4["Secrets<br/>━━━━━━━━━━━━<br/>Credentials<br/>API keys"]
+            K5["HPA<br/>━━━━━━━━━━━━<br/>Auto-scaling<br/>CPU/Memory"]
+        end
+        
+        subgraph Ingress["Ingress"]
+            ING["Ingress Controller<br/>━━━━━━━━━━━━<br/>nginx-ingress<br/>SSL/TLS<br/>Routing"]
+        end
+    end
+
+    subgraph Monitoring["📊 Monitoring Stack"]
+        direction LR
+        PROM["📈 Prometheus<br/>━━━━━━━━━━━━<br/>Metrics scraping<br/>Alerting rules<br/>Time series"]
+        GRAF["📊 Grafana<br/>━━━━━━━━━━━━<br/>Dashboards<br/>Visualization<br/>Alerts"]
+        ALERT["🔔 AlertManager<br/>━━━━━━━━━━━━<br/>Alert routing<br/>Notifications<br/>Slack/Email"]
+        JAEGER["🔍 Jaeger<br/>━━━━━━━━━━━━<br/>Distributed tracing<br/>Request flow"]
+    end
+
+    subgraph Output["📤 Output & Alerts"]
+        direction LR
+        OUT1["🎯 Predictions<br/>JSON Response"]
+        OUT2["🔔 Alerts<br/>Real-time"]
+        OUT3["📋 Reports<br/>PDF/HTML"]
+        OUT4["📝 Logs<br/>Structured"]
+    end
+
+    %% Connections
+    CLI --> LB
+    WEB --> LB
+    API_EXT --> LB
+    SIEM --> LB
+
+    LB --> AUTH
+    AUTH --> DataService & FeatureService & ModelService & InferenceService & ThreatAPI
+
+    DataService --> REDIS & POSTGRES & S3
+    FeatureService --> REDIS
+    ModelService --> S3 & REDIS
+    InferenceService --> REDIS & POSTGRES
+    ThreatAPI --> POSTGRES & ELASTIC
+
+    DataService & FeatureService & ModelService & InferenceService & ThreatAPI --> D2
+    D1 --> I1 & I2 & I3 & I4 & I5
+
+    I1 & I2 & I3 & I4 & I5 --> K1
+    K1 --> K2 & K3 & K4 & K5
+    K2 --> ING
+
+    DataService & FeatureService & ModelService & InferenceService & ThreatAPI --> PROM
+    PROM --> GRAF & ALERT
+    ThreatAPI --> JAEGER
+
+    ThreatAPI --> OUT1 & OUT2 & OUT3 & OUT4
+
+    %% Styling
+    style Clients fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style Gateway fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    style Services fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style DataService fill:#c8e6c9,stroke:#388e3c,stroke-width:1px
+    style FeatureService fill:#a5d6a7,stroke:#43a047,stroke-width:1px
+    style ModelService fill:#81c784,stroke:#4caf50,stroke-width:1px
+    style InferenceService fill:#66bb6a,stroke:#43a047,stroke-width:1px
+    style ThreatAPI fill:#4caf50,stroke:#2e7d32,stroke-width:2px
+    style Storage fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style Container fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style Orchestration fill:#e0f2f1,stroke:#00695c,stroke-width:2px
+    style Monitoring fill:#ffccbc,stroke:#e64a19,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

@@ -1,0 +1,131 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#f3e5f5', 'secondaryColor': '#e1bee7'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 TRAINING PIPELINE
+    %% ===========================================
+
+    subgraph DataPrep["📁 Data Preparation"]
+        direction TB
+        DP1["Load Dataset<br/>━━━━━━━━━━━━<br/>train/val/test splits"]
+        DP2["Create DataLoader<br/>━━━━━━━━━━━━<br/>batch_size=64<br/>shuffle=True<br/>num_workers=4"]
+        DP3["Prepare Tensors<br/>━━━━━━━━━━━━<br/>X: FloatTensor<br/>y: LongTensor"]
+    end
+
+    subgraph ModelInit["🧠 Model Initialization"]
+        direction TB
+        MI1["Initialize Model<br/>━━━━━━━━━━━━<br/>HybridCnnBiLstmAttention<br/>input_features=100<br/>num_classes=N"]
+        MI2["Move to Device<br/>━━━━━━━━━━━━<br/>model.to(cuda/cpu)"]
+        MI3["Weight Init<br/>━━━━━━━━━━━━<br/>Xavier/He init<br/>for better convergence"]
+    end
+
+    subgraph OptSetup["⚙️ Optimizer Setup"]
+        direction TB
+        OS1["Optimizer<br/>━━━━━━━━━━━━<br/>AdamW<br/>lr=0.001<br/>weight_decay=0.01"]
+        OS2["LR Scheduler<br/>━━━━━━━━━━━━<br/>ReduceLROnPlateau<br/>factor=0.5<br/>patience=5"]
+        OS3["Early Stopping<br/>━━━━━━━━━━━━<br/>patience=10<br/>min_delta=0.001"]
+    end
+
+    subgraph LossSetup["📉 Loss Function"]
+        direction TB
+        LS1{{"Class Imbalance?"}}
+        LS2["CrossEntropyLoss<br/>━━━━━━━━━━━━<br/>Standard loss<br/>balanced classes"]
+        LS3["FocalLoss<br/>━━━━━━━━━━━━<br/>γ=2.0<br/>α=auto (class weights)"]
+        LS4["Calculate Class Weights<br/>━━━━━━━━━━━━<br/>weight = N / (C × count)"]
+    end
+
+    subgraph TrainLoop["🔄 Training Loop"]
+        direction TB
+        
+        subgraph Epoch["For epoch in range(100):"]
+            direction TB
+            E1["Set model.train()"]
+            
+            subgraph Batch["For batch in train_loader:"]
+                direction TB
+                B1["X, y = batch"]
+                B2["X, y = X.to(device), y.to(device)"]
+                B3["optimizer.zero_grad()"]
+                B4["outputs = model(X)"]
+                B5["loss = loss_fn(outputs, y)"]
+                B6["loss.backward()"]
+                B7["clip_grad_norm_(1.0)"]
+                B8["optimizer.step()"]
+                B9["accumulate metrics"]
+            end
+            
+            E2["Log epoch metrics"]
+        end
+    end
+
+    subgraph Validation["✅ Validation Phase"]
+        direction TB
+        V1["Set model.eval()"]
+        V2["torch.no_grad()"]
+        V3["Forward on val_loader"]
+        V4["Calculate val_loss"]
+        V5["Calculate val_accuracy"]
+        V6["scheduler.step(val_loss)"]
+    end
+
+    subgraph EarlyStop["🛑 Early Stopping Check"]
+        direction TB
+        ES1{{"val_loss improved?"}}
+        ES2["Reset counter<br/>Save best model"]
+        ES3["Increment counter"]
+        ES4{{"counter ≥ patience?"}}
+        ES5["STOP TRAINING"]
+        ES6["Continue"]
+    end
+
+    subgraph Checkpoint["💾 Checkpointing"]
+        direction TB
+        CP1["Save best model state"]
+        CP2["Save optimizer state"]
+        CP3["Save scheduler state"]
+        CP4["Save training history"]
+        CP5["Save metrics"]
+    end
+
+    subgraph Output["📤 Training Output"]
+        direction LR
+        OUT1["model_best.pth<br/>━━━━━━━━━━━━<br/>Best weights"]
+        OUT2["history.json<br/>━━━━━━━━━━━━<br/>Loss/Acc curves"]
+        OUT3["metrics.json<br/>━━━━━━━━━━━━<br/>Final metrics"]
+    end
+
+    %% Connections
+    DP1 --> DP2 --> DP3
+    DP3 --> MI1 --> MI2 --> MI3
+    MI3 --> OS1 --> OS2 --> OS3
+    OS3 --> LS1
+    LS1 -->|No| LS2
+    LS1 -->|Yes| LS4 --> LS3
+    LS2 --> E1
+    LS3 --> E1
+
+    E1 --> B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8 --> B9
+    B9 --> E2 --> V1
+
+    V1 --> V2 --> V3 --> V4 --> V5 --> V6
+    V6 --> ES1
+    ES1 -->|Yes| ES2 --> ES6
+    ES1 -->|No| ES3 --> ES4
+    ES4 -->|Yes| ES5
+    ES4 -->|No| ES6
+    ES6 --> E1
+
+    ES2 --> CP1 --> CP2 --> CP3 --> CP4 --> CP5
+    ES5 --> OUT1 & OUT2 & OUT3
+    CP5 --> OUT1 & OUT2 & OUT3
+
+    %% Styling
+    style DataPrep fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style ModelInit fill:#fff8e1,stroke:#f9a825,stroke-width:2px
+    style OptSetup fill:#f1f8e9,stroke:#689f38,stroke-width:2px
+    style LossSetup fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    style TrainLoop fill:#e1bee7,stroke:#8e24aa,stroke-width:2px
+    style Validation fill:#b2dfdb,stroke:#00897b,stroke-width:2px
+    style EarlyStop fill:#ffccbc,stroke:#e64a19,stroke-width:2px
+    style Checkpoint fill:#c5cae9,stroke:#3f51b5,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

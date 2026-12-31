@@ -1,0 +1,105 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#e3f2fd', 'secondaryColor': '#fff8e1'}}}%%
+
+flowchart LR
+    %% ===========================================
+    %% P22 DATA PIPELINE FLOW
+    %% ===========================================
+
+    subgraph Sources["📁 Data Sources"]
+        direction TB
+        S1[("CIC-IDS2017<br/>━━━━━━━━━<br/>~2.8M flows<br/>DoS, Botnet<br/>Web Attacks")]
+        S2[("UNSW-NB15<br/>━━━━━━━━━<br/>~2.5M records<br/>9 attack types<br/>49 features")]
+        S3[("HIKARI 2021<br/>━━━━━━━━━<br/>Encrypted<br/>IoT Traffic<br/>Modern attacks")]
+        S4[("VPN Scenarios<br/>━━━━━━━━━<br/>A1: VPN only<br/>A2: VPN+NoVPN<br/>B: Combined")]
+        S5[("PCAP Files<br/>━━━━━━━━━<br/>Raw Packets<br/>Network Captures")]
+    end
+
+    subgraph Loaders["📥 Data Loaders"]
+        direction TB
+        L1["CSV Loader<br/>━━━━━━━━━<br/>pd.read_csv()<br/>Chunked loading<br/>Large files"]
+        L2["ARFF Loader<br/>━━━━━━━━━<br/>scipy.io.arff<br/>Attribute types<br/>Nominal/Numeric"]
+        L3["PCAP Loader<br/>━━━━━━━━━<br/>CICFlowMeter<br/>80+ features<br/>Flow extraction"]
+        L4["NPZ Loader<br/>━━━━━━━━━<br/>np.load()<br/>Time series<br/>Windowed data"]
+    end
+
+    subgraph Validation["✅ Data Validation"]
+        direction TB
+        V1["Schema Check<br/>━━━━━━━━━<br/>Column names<br/>Data types<br/>Required fields"]
+        V2["Quality Check<br/>━━━━━━━━━<br/>Missing values<br/>Duplicates<br/>Corrupted rows"]
+        V3["Stats Check<br/>━━━━━━━━━<br/>Distribution<br/>Outliers<br/>Class balance"]
+    end
+
+    subgraph Preprocessing["⚙️ Preprocessing Pipeline"]
+        direction TB
+        
+        P1["Handle Missing<br/>━━━━━━━━━<br/>• mean/median<br/>• mode<br/>• drop/zero"]
+        
+        P2["Remove Outliers<br/>━━━━━━━━━<br/>• IQR method<br/>• Z-score<br/>• threshold=3.0"]
+        
+        P3["Encode Categorical<br/>━━━━━━━━━<br/>• LabelEncoder<br/>• OneHotEncoder<br/>• OrdinalEncoder"]
+        
+        P4["Normalize<br/>━━━━━━━━━<br/>• MinMaxScaler<br/>• StandardScaler<br/>• RobustScaler"]
+        
+        P5["Balance Classes<br/>━━━━━━━━━<br/>• SMOTE<br/>• Undersampling<br/>• Class weights"]
+    end
+
+    subgraph Splitting["✂️ Data Splitting"]
+        direction TB
+        SP1["Train Set<br/>━━━━━━━━━<br/>64%<br/>Model Training"]
+        SP2["Validation Set<br/>━━━━━━━━━<br/>16%<br/>Hyperparameters"]
+        SP3["Test Set<br/>━━━━━━━━━<br/>20%<br/>Final Evaluation"]
+    end
+
+    subgraph TimeSeries["⏱️ Time Series Conversion"]
+        direction TB
+        TS1["Create Windows<br/>━━━━━━━━━<br/>window_size=10<br/>Sliding window<br/>Overlap option"]
+        TS2["Sequence Arrays<br/>━━━━━━━━━<br/>(N, W, F)<br/>N=samples<br/>W=window, F=features"]
+        TS3["Save NPZ<br/>━━━━━━━━━<br/>sequences.npz<br/>labels.npz<br/>metadata"]
+    end
+
+    subgraph Output["📤 Processed Output"]
+        direction TB
+        O1[("Feature Matrix X<br/>━━━━━━━━━<br/>(N, F)<br/>Normalized")]
+        O2[("Labels y<br/>━━━━━━━━━<br/>(N,)<br/>Encoded")]
+        O3[("Time Series<br/>━━━━━━━━━<br/>(N, W, F)<br/>For LSTM")]
+        O4[("Scalers<br/>━━━━━━━━━<br/>Fitted<br/>For inference")]
+    end
+
+    %% Connections
+    S1 --> L1
+    S2 --> L1
+    S3 --> L1
+    S4 --> L2
+    S5 --> L3
+
+    L1 --> V1
+    L2 --> V1
+    L3 --> V1
+    L4 --> V1
+
+    V1 --> V2 --> V3
+
+    V3 --> P1 --> P2 --> P3 --> P4 --> P5
+
+    P5 --> SP1
+    P5 --> SP2
+    P5 --> SP3
+
+    SP1 --> TS1
+    TS1 --> TS2 --> TS3
+
+    SP1 --> O1
+    SP2 --> O1
+    SP3 --> O1
+    SP1 --> O2
+    TS3 --> O3
+    P4 --> O4
+
+    %% Styling
+    style Sources fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style Loaders fill:#fff8e1,stroke:#f9a825,stroke-width:2px
+    style Validation fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    style Preprocessing fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    style Splitting fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    style TimeSeries fill:#e0f2f1,stroke:#00695c,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px

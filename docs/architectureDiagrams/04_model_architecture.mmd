@@ -1,0 +1,126 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#fce4ec', 'secondaryColor': '#f8bbd9'}}}%%
+
+flowchart TB
+    %% ===========================================
+    %% P22 MODEL ARCHITECTURE FLOW
+    %% ===========================================
+
+    subgraph Input["📥 Input Layer"]
+        IN["Input Tensor<br/>━━━━━━━━━━━━<br/>(batch, seq_len, features)<br/>e.g., (64, 10, 100)"]
+    end
+
+    subgraph FeatureAttention["🔍 Feature Attention (Optional)"]
+        FA["FeatureAttention<br/>━━━━━━━━━━━━<br/>Linear(features → 64)<br/>Softmax attention<br/>Learn feature importance"]
+        FAO["Weighted Features<br/>━━━━━━━━━━━━<br/>(batch, seq_len, features)"]
+    end
+
+    subgraph CNNModule["🔷 CNN Module - Spatial Pattern Extraction"]
+        direction TB
+        
+        subgraph Conv1["Conv Block 1"]
+            C1["Conv1D<br/>━━━━━━━━━━━━<br/>in → 64 channels<br/>kernel=3, padding=1"]
+            BN1["BatchNorm1D<br/>━━━━━━━━━━━━<br/>64 channels"]
+            R1["ReLU"]
+            D1["Dropout(0.3)"]
+            MP1["MaxPool1D<br/>━━━━━━━━━━━━<br/>kernel=2"]
+        end
+        
+        subgraph Conv2["Conv Block 2"]
+            C2["Conv1D<br/>━━━━━━━━━━━━<br/>64 → 128 channels<br/>kernel=3, padding=1"]
+            BN2["BatchNorm1D<br/>━━━━━━━━━━━━<br/>128 channels"]
+            R2["ReLU"]
+            D2["Dropout(0.3)"]
+            MP2["MaxPool1D<br/>━━━━━━━━━━━━<br/>kernel=2"]
+        end
+        
+        subgraph Conv3["Conv Block 3"]
+            C3["Conv1D<br/>━━━━━━━━━━━━<br/>128 → 256 channels<br/>kernel=3, padding=1"]
+            BN3["BatchNorm1D<br/>━━━━━━━━━━━━<br/>256 channels"]
+            R3["ReLU"]
+            D3["Dropout(0.3)"]
+        end
+        
+        CNNO["CNN Output<br/>━━━━━━━━━━━━<br/>(batch, seq_len', 256)"]
+    end
+
+    subgraph LSTMModule["🔶 BiLSTM Module - Temporal Pattern Extraction"]
+        direction TB
+        
+        subgraph LSTM1["BiLSTM Layer 1"]
+            L1["LSTM<br/>━━━━━━━━━━━━<br/>input=256<br/>hidden=128<br/>bidirectional=True"]
+        end
+        
+        subgraph LSTM2["BiLSTM Layer 2"]
+            L2["LSTM<br/>━━━━━━━━━━━━<br/>input=256<br/>hidden=128<br/>bidirectional=True"]
+        end
+        
+        LD["Dropout(0.3)"]
+        
+        LSTMO["BiLSTM Output<br/>━━━━━━━━━━━━<br/>(batch, seq_len', 256)<br/>128×2 = 256"]
+    end
+
+    subgraph AttentionModule["🔸 Multi-Head Attention"]
+        direction TB
+        
+        subgraph QKV["Q, K, V Projections"]
+            Q["Query<br/>━━━━━━━━━━━━<br/>Linear(256, 256)"]
+            K["Key<br/>━━━━━━━━━━━━<br/>Linear(256, 256)"]
+            V["Value<br/>━━━━━━━━━━━━<br/>Linear(256, 256)"]
+        end
+        
+        subgraph SDPA["Scaled Dot-Product"]
+            SC["Score = QK^T / √d"]
+            SM["Softmax"]
+            AW["Attention Weights"]
+            AO["Output = Weights × V"]
+        end
+        
+        MH["Multi-Head (8 heads)<br/>━━━━━━━━━━━━<br/>Concat + Linear"]
+        FFN["Feed-Forward<br/>━━━━━━━━━━━━<br/>Linear(256, 1024)<br/>ReLU<br/>Linear(1024, 256)"]
+        LN["LayerNorm + Residual"]
+        
+        ATTO["Attention Output<br/>━━━━━━━━━━━━<br/>(batch, seq_len', 256)"]
+    end
+
+    subgraph TemporalAgg["⏱️ Temporal Aggregation"]
+        TA["Temporal Attention<br/>━━━━━━━━━━━━<br/>Additive attention<br/>Query vector<br/>Weighted sum"]
+        CTX["Context Vector<br/>━━━━━━━━━━━━<br/>(batch, 256)"]
+    end
+
+    subgraph Classifier["🎯 Classification Head"]
+        direction TB
+        FC1["Linear(256, 128)<br/>━━━━━━━━━━━━<br/>+ ReLU + Dropout(0.3)"]
+        FC2["Linear(128, 64)<br/>━━━━━━━━━━━━<br/>+ ReLU + Dropout(0.3)"]
+        FC3["Linear(64, N_classes)<br/>━━━━━━━━━━━━<br/>Output logits"]
+    end
+
+    subgraph Output["📤 Output"]
+        SM2["Softmax<br/>━━━━━━━━━━━━<br/>Probabilities"]
+        OUT["Predictions<br/>━━━━━━━━━━━━<br/>(batch, N_classes)"]
+    end
+
+    %% Connections
+    IN --> FA --> FAO
+    FAO --> C1 --> BN1 --> R1 --> D1 --> MP1
+    MP1 --> C2 --> BN2 --> R2 --> D2 --> MP2
+    MP2 --> C3 --> BN3 --> R3 --> D3 --> CNNO
+
+    CNNO --> L1 --> L2 --> LD --> LSTMO
+
+    LSTMO --> Q & K & V
+    Q & K --> SC --> SM --> AW
+    AW & V --> AO --> MH --> FFN --> LN --> ATTO
+
+    ATTO --> TA --> CTX
+
+    CTX --> FC1 --> FC2 --> FC3 --> SM2 --> OUT
+
+    %% Styling
+    style Input fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style FeatureAttention fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    style CNNModule fill:#ffccbc,stroke:#e64a19,stroke-width:2px
+    style LSTMModule fill:#c5cae9,stroke:#3f51b5,stroke-width:2px
+    style AttentionModule fill:#b2dfdb,stroke:#00897b,stroke-width:2px
+    style TemporalAgg fill:#f0f4c3,stroke:#9e9d24,stroke-width:2px
+    style Classifier fill:#f8bbd9,stroke:#c2185b,stroke-width:2px
+    style Output fill:#e8eaf6,stroke:#3f51b5,stroke-width:2px
