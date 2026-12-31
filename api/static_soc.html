@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P22 Enterprise NDR — Live SOC Platform</title>
+  <style>
+    :root { color-scheme: dark; --bg:#070b14; --panel:#0f172a; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:1460px; margin:0 auto; padding:18px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:16px; }
+    .btn { background:#1e293b; color:var(--text); border:1px solid var(--border); padding:8px 13px; border-radius:8px; cursor:pointer; font-weight:500; }
+    .btn.primary { background:#0284c7; border-color:#0284c7; }
+    .btn.danger { background:#991b1b; border-color:#dc2626; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:14px; }
+    .grid2 { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; }
+    @media(max-width:1000px){ .grid2 { grid-template-columns:1fr; } }
+    .kpi-val { font-size:1.6rem; font-weight:700; margin-top:4px; }
+    .muted { color:var(--muted); font-size:0.82rem; }
+    .mono { font-family:ui-monospace,monospace; font-size:0.8rem; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:600; text-transform:uppercase; }
+    .critical { background:rgba(239,68,68,.2); color:#fca5a5; }
+    .high { background:rgba(249,115,22,.2); color:#fdba74; }
+    .medium { background:rgba(234,179,8,.2); color:#fde047; }
+    .low { background:rgba(34,197,94,.2); color:#86efac; }
+    .inc { padding:10px; border:1px solid var(--border); border-radius:8px; background:#0b1222; cursor:pointer; margin-bottom:8px; }
+    .inc.active { border-color:var(--accent); background:#12203a; }
+    input, select { background:#070b14; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
+    table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+    th, td { text-align:left; padding:7px; border-bottom:1px solid var(--border); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h2 style="margin:0">P22 Enterprise NDR — Unified Live SOC Platform</h2>
+      <div class="muted">Live Interface Capture • CSV/Excel/PCAP Analyzer • Behavioral AI • MITRE ATT&amp;CK • GenAI Co-Pilot • SOAR</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn primary" id="tabDash" onclick="showTab('dash')">SOC Live Dashboard</button>
+      <button class="btn" id="tabUpload" onclick="showTab('upload')">File Analyzer (CSV / Excel / PCAP)</button>
+      <button class="btn" id="tabNms" onclick="showTab('nms')">Compliance Reports</button>
+      <button class="btn" onclick="refreshAll()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- LIVE ENTERPRISE CAPTURE BAR -->
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div>
+      <strong>Enterprise Live Capture:</strong>
+      <span id="capStatus" class="badge low">idle</span>
+      <span class="mono" id="capStats" style="margin-left:8px;">packets=0 | flows=0</span>
+      <div class="muted" id="capNote"></div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <select id="ifaceSelect"><option value="any">any</option></select>
+      <button class="btn primary" onclick="startCapture()">Start Live Capture</button>
+      <button class="btn danger" onclick="stopCapture()">Stop</button>
+    </div>
+  </div>
+
+  <!-- FILE UPLOAD & REPORT TAB -->
+  <div id="uploadView" style="display:none;">
+    <div class="card">
+      <h3 style="margin-top:0">Upload &amp; Analyze Network Files (.csv, .xlsx, .xls, .pcap, .pcapng)</h3>
+      <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.pcap,.pcapng" onchange="uploadFile(this.files[0])" />
+        <span id="uploadState" class="muted"></span>
+      </div>
+      <div id="uploadResult"></div>
+    </div>
+  </div>
+
+  <!-- COMPLIANCE REPORTS TAB -->
+  <div id="nmsView" style="display:none;">
+    <div class="card">
+      <h3 style="margin-top:0">Scheduled &amp; On-Demand Compliance Reports (SOC2 / ISO27001 / PCI-DSS)</h3>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <select id="fwSelect"><option value="PCI-DSS">PCI-DSS</option><option value="SOC2">SOC2</option><option value="ISO27001">ISO27001</option></select>
+        <button class="btn primary" onclick="genCompliance()">Generate Report</button>
+      </div>
+      <div id="compOut"></div>
+    </div>
+  </div>
+
+  <!-- SOC DASHBOARD TAB -->
+  <div id="dashView">
+    <div class="kpis">
+      <div class="card"><div class="muted">Flows Analyzed</div><div class="kpi-val" id="kFlows">0</div></div>
+      <div class="card"><div class="muted">Encrypted Ratio</div><div class="kpi-val" id="kEnc">0%</div></div>
+      <div class="card"><div class="muted">Active Incidents</div><div class="kpi-val" id="kInc" style="color:#f97316">0</div></div>
+      <div class="card"><div class="muted">Contained Hosts</div><div class="kpi-val" id="kCont" style="color:#ef4444">0</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin-top:0">Host-Centric Incidents</h3>
+        <div id="incList" style="max-height:310px; overflow-y:auto;"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Host &amp; East-West Topology Graph</h3>
+        <svg id="topoSvg" viewBox="0 0 560 280" style="width:100%; height:280px; background:#070b14; border-radius:8px;"></svg>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin-top:0">Incident Forensics, Co-Pilot &amp; Containment</h3>
+        <div id="incDetail" class="muted">Select an incident to inspect signals, MITRE ATT&amp;CK, SHAP explanation, and GenAI Storyline.</div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">SOAR Contained Hosts &amp; SIEM CEF Logs</h3>
+        <table><thead><tr><th>IP</th><th>Score</th><th>Action</th></tr></thead><tbody id="contTable"></tbody></table>
+        <div id="cefBox" class="mono" style="margin-top:10px; max-height:110px; overflow-y:auto; background:#070b14; padding:8px; border-radius:6px; color:#94a3b8;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">GenAI Co-Pilot — Natural Language Threat Hunting</h3>
+      <div style="display:flex; gap:8px;">
+        <input id="huntInput" style="flex:1" value="Show all East-West TLS flows from Guest VLAN to DB servers with high JA4 entropy in the last 24h" />
+        <button class="btn primary" onclick="runHunt()">Run Hunt</button>
+      </div>
+      <div id="huntOut" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Offline-First Delta Sync — Analyst Notes</h3>
+      <div style="display:flex; gap:8px;">
+        <input id="noteInput" style="flex:1" placeholder="Add note (syncs via /api/v1/sync/push & pull)..." />
+        <button class="btn primary" onclick="saveNote()">Save &amp; Sync</button>
+      </div>
+      <div id="notesOut" class="mono" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentDash = null;
+let selectedIncId = null;
+
+function showTab(t) {
+  document.getElementById('dashView').style.display = t === 'dash' ? 'block' : 'none';
+  document.getElementById('uploadView').style.display = t === 'upload' ? 'block' : 'none';
+  document.getElementById('nmsView').style.display = t === 'nms' ? 'block' : 'none';
+  document.getElementById('tabDash').className = 'btn ' + (t === 'dash' ? 'primary' : '');
+  document.getElementById('tabUpload').className = 'btn ' + (t === 'upload' ? 'primary' : '');
+  document.getElementById('tabNms').className = 'btn ' + (t === 'nms' ? 'primary' : '');
+}
+
+async function genCompliance() {
+  const fw = document.getElementById('fwSelect').value;
+  const res = await fetch('/nms/reports/compliance?framework=' + encodeURIComponent(fw));
+  const rep = await res.json();
+  window._lastComp = rep;
+  document.getElementById('compOut').innerHTML = `
+    <div class="muted" style="margin-bottom:8px;">Framework: <b>${rep.framework}</b> | Devices: ${rep.devices_count} | Incidents: ${rep.incidents_count} | Audit Chain Valid: ${rep.audit_chain_valid}</div>
+    <button class="btn primary" onclick="dl('${rep.framework}_report.csv', window._lastComp.csv_content)">Download CSV</button>
+    <button class="btn" onclick="dl('${rep.framework}_report.html', window._lastComp.html_content)">Download HTML</button>
+  `;
+}
+
+async function refreshAll() {
+  const [dashRes, capRes, syncRes] = await Promise.all([
+    fetch('/ndr/dashboard'), fetch('/ndr/live-capture/status'), fetch('/api/v1/sync/pull')
+  ]);
+  currentDash = await dashRes.json();
+  const cap = await capRes.json();
+  const sync = await syncRes.json();
+
+  // Capture status
+  const capBadge = document.getElementById('capStatus');
+  capBadge.textContent = cap.running ? ('LIVE: ' + cap.mode) : 'idle';
+  capBadge.className = 'badge ' + (cap.running ? 'critical' : 'low');
+  document.getElementById('capStats').textContent = `iface=${cap.interface} | packets=${cap.packets_captured} | flows=${cap.flows_emitted}`;
+  document.getElementById('capNote').textContent = cap.last_error || '';
+  const sel = document.getElementById('ifaceSelect');
+  if (sel.options.length <= 1 && cap.interfaces) {
+    sel.innerHTML = cap.interfaces.map(i => `<option value="${i}">${i}</option>`).join('');
+  }
+
+  // Overview KPIs
+  const ov = currentDash.overview || {};
+  document.getElementById('kFlows').textContent = ov.total_flows ?? 0;
+  document.getElementById('kEnc').textContent = Math.round((ov.encrypted_ratio ?? 0) * 100) + '%';
+  document.getElementById('kInc').textContent = ov.active_incidents ?? 0;
+  document.getElementById('kCont').textContent = ov.contained_hosts_count ?? 0;
+
+  // Incidents
+  const incs = currentDash.incidents || [];
+  if (!selectedIncId && incs.length) selectedIncId = incs[0].incident_id;
+  document.getElementById('incList').innerHTML = incs.map(i => `
+    <div class="inc ${i.incident_id === selectedIncId ? 'active' : ''}" onclick="selectInc('${i.incident_id}')">
+      <div style="display:flex;justify-content:space-between;">
+        <span class="mono">${i.host_ip} (${i.alert_count} alerts)</span>
+        <span class="badge ${i.severity}">${i.severity} • ${i.threat_score}/100</span>
+      </div>
+      <div class="muted">MITRE: ${(i.mitre_techniques||[]).map(m=>m.technique_id).join(', ') || '-'}</div>
+    </div>
+  `).join('');
+
+  renderTopology(currentDash.topology);
+  renderSelected();
+
+  // Contained & CEF
+  document.getElementById('contTable').innerHTML = (currentDash.contained_hosts || []).map(c =>
+    `<tr><td class="mono">${c.ip}</td><td>${c.threat_score}/100</td><td><button class="btn" onclick="rollback('${c.ip}')">Rollback</button></td></tr>`
+  ).join('') || '<tr><td colspan="3" class="muted">No hosts contained</td></tr>';
+  document.getElementById('cefBox').innerHTML = (currentDash.cef_logs || []).map(l => `<div>${l}</div>`).join('');
+
+  // Synced Notes
+  document.getElementById('notesOut').innerHTML = (sync.deltas || []).filter(d => !d.is_deleted).map(d =>
+    `<div>v${d.version} [${d.id}] ${JSON.stringify(d.payload)}</div>`
+  ).join('');
+}
+
+function selectInc(id) { selectedIncId = id; refreshAll(); }
+
+function renderSelected() {
+  const inc = (currentDash?.incidents || []).find(i => i.incident_id === selectedIncId);
+  if (!inc) return;
+  document.getElementById('incDetail').innerHTML = `
+    <div class="mono"><b>${inc.incident_id}</b> | Host: ${inc.host_ip} | Certainty: ${inc.certainty_score}/100</div>
+    <div class="muted" style="margin:6px 0;">Signals: ${(inc.signals||[]).join(' • ')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn danger" onclick="contain('${inc.host_ip}', ${inc.threat_score})">1-Click Contain ${inc.host_ip}</button>
+      <button class="btn primary" onclick="narrate('${inc.incident_id}')">GenAI Storyline</button>
+    </div>
+    <div id="storyBox" style="margin-top:10px;"></div>
+  `;
+}
+
+function renderTopology(topo) {
+  const nodes = topo?.nodes || [], edges = topo?.edges || [];
+  const w = 560, h = 280, cx = w/2, cy = h/2, r = 95, pos = {};
+  nodes.forEach((n, i) => {
+    const a = (2 * Math.PI * i) / Math.max(1, nodes.length);
+    pos[n.id] = { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+  });
+  let svg = '';
+  edges.forEach(e => {
+    const s = pos[e.source], t = pos[e.target];
+    if (!s || !t) return;
+    const c = e.risk_score >= 65 ? '#ef4444' : e.is_east_west ? '#f97316' : '#334155';
+    svg += `<line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${c}" stroke-width="${e.risk_score>=65?2.2:1.2}" ${e.is_east_west?'stroke-dasharray="5 3"':''} />`;
+  });
+  nodes.forEach(n => {
+    const p = pos[n.id];
+    const c = n.threat_score >= 70 ? '#ef4444' : n.is_internal ? '#38bdf8' : '#a855f7';
+    svg += `<circle cx="${p.x}" cy="${p.y}" r="11" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="2" />`;
+    svg += `<text x="${p.x}" y="${p.y+22}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">${n.ip}</text>`;
+  });
+  document.getElementById('topoSvg').innerHTML = svg;
+}
+
+async function startCapture() {
+  const iface = document.getElementById('ifaceSelect').value;
+  await fetch('/ndr/live-capture/start', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({interface:iface}) });
+  refreshAll();
+}
+async function stopCapture() { await fetch('/ndr/live-capture/stop', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' }); refreshAll(); }
+async function replay() { await fetch('/ndr/replay', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' }); refreshAll(); }
+async function contain(ip, score) { await fetch('/ndr/contain', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ip, threat_score:score}) }); refreshAll(); }
+async function rollback(ip) { await fetch('/ndr/rollback', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ip}) }); refreshAll(); }
+async function narrate(id) {
+  const res = await fetch('/api/v1/copilot/investigate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({incident_id:id}) });
+  const st = await res.json();
+  document.getElementById('storyBox').innerHTML = `<div class="muted" style="background:#070b14;padding:8px;border-radius:6px;"><b>${st.provider}:</b> ${st.executive_summary}</div>`;
+}
+async function runHunt() {
+  const q = document.getElementById('huntInput').value;
+  const res = await fetch('/api/v1/copilot/hunt', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question:q}) });
+  const h = await res.json();
+  document.getElementById('huntOut').innerHTML = `<div class="muted">${h.summary}</div><div class="mono" style="color:#7dd3fc">${h.clickhouse_sql}</div>`;
+}
+async function saveNote() {
+  const txt = document.getElementById('noteInput').value.trim();
+  if (!txt) return;
+  await fetch('/api/v1/sync/push', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({changes:[{id:'note_'+Date.now(), user_id:'soc_analyst', payload:{text:txt}}]}) });
+  document.getElementById('noteInput').value = '';
+  refreshAll();
+}
+async function uploadFile(file) {
+  if (!file) return;
+  document.getElementById('uploadState').textContent = 'Analyzing ' + file.name + '...';
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i=0; i<bytes.length; i+=8192) bin += String.fromCharCode(...bytes.subarray(i, i+8192));
+  const res = await fetch('/ndr/upload-analyze', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename:file.name, content_base64:btoa(bin)}) });
+  const rep = await res.json();
+  document.getElementById('uploadState').textContent = res.ok ? 'Done' : ('Error: ' + rep.error);
+  if (res.ok) {
+    window._lastRep = rep;
+    document.getElementById('uploadResult').innerHTML = `
+      <div class="kpis">
+        <div class="card"><div class="muted">Type</div><div class="mono">${rep.file_type}</div></div>
+        <div class="card"><div class="muted">Records</div><div class="kpi-val">${rep.records_parsed}</div></div>
+        <div class="card"><div class="muted">Incidents</div><div class="kpi-val" style="color:#f97316">${rep.overview?.active_incidents??0}</div></div>
+        <div class="card"><div class="muted">Zone Violations</div><div class="kpi-val" style="color:#ef4444">${rep.zone_violations_count}</div></div>
+      </div>
+      <button class="btn primary" onclick="dl('${rep.filename}_report.md', window._lastRep.report_markdown)">Download Report (.md)</button>
+      <button class="btn" onclick="dl('${rep.filename}_report.json', JSON.stringify(window._lastRep, null, 2))">Download Report (.json)</button>
+      <pre style="background:#070b14;padding:10px;border-radius:8px;overflow:auto;">${rep.report_markdown}</pre>
+    `;
+  }
+}
+function dl(name, txt) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain'}));
+  a.download = name; a.click();
+}
+
+refreshAll();
+setInterval(refreshAll, 3000);
+</script>
+</body>
+</html>

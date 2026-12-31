@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .input {
+    @apply w-full px-3 py-2 rounded-md bg-soc-panel2 border border-soc-border text-sm text-soc-text
+      placeholder:text-soc-dim/50 focus:outline-none focus:border-soc-cyan transition;
+  }
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #101725; }
+::-webkit-scrollbar-thumb { background: #1e2a41; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #2a3a58; }
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.drawer-in { animation: slideIn 0.22s ease-out; }
