@@ -1,0 +1,921 @@
+.
+├── api
+│   ├── apiServices
+│   │   └── __init__.py
+│   ├── controllers
+│   │   └── __init__.py
+│   ├── data_service.py
+│   ├── feature_service.py
+│   ├── inference_service.py
+│   ├── __init__.py
+│   ├── middleware
+│   │   └── __init__.py
+│   ├── model_service.py
+│   ├── routes
+│   │   └── __init__.py
+│   ├── schemas
+│   │   └── __init__.py
+│   ├── threat_detection_api.py
+│   └── validators
+│       └── __init__.py
+├── cli
+│   ├── cliInterface.py
+│   ├── cliServices
+│   │   └── __init__.py
+│   ├── commands
+│   │   ├── __init__.py
+│   │   └── legacyScripts
+│   │       ├── __init__.py
+│   │       └── setup_and_run_arff.ps1
+│   ├── __init__.py
+│   ├── main.py
+│   ├── p22.py
+│   ├── prompts
+│   │   └── __init__.py
+│   └── validators
+│       └── __init__.py
+├── configs
+│   ├── adversarialConfigs
+│   ├── crossValidationConfigs
+│   ├── dataConfigs
+│   │   ├── dataConfig.yaml
+│   │   ├── loaderConfig.yaml
+│   │   └── preprocessingConfig.yaml
+│   ├── deploymentConfigs
+│   │   └── deploymentConfig.yaml
+│   ├── evaluationConfigs
+│   │   └── evaluationConfig.yaml
+│   ├── featureConfigs
+│   ├── __init__.py
+│   ├── loggingConfigs
+│   │   └── loggingConfig.yaml
+│   ├── modelConfigs
+│   │   └── modelConfig.yaml
+│   ├── preprocessingConfigs
+│   ├── trainingConfigs
+│   │   └── trainingConfig.yaml
+│   └── tuningConfigs
+├── data
+│   ├── external
+│   ├── __init__.py
+│   ├── interim
+│   ├── processed
+│   │   ├── cleaned
+│   │   ├── create_packet_level_data.py
+│   │   ├── dataPreprocessor.py
+│   │   ├── normalized
+│   │   └── sequences
+│   └── raw
+│       ├── arff
+│       │   ├── Scenario A1-ARFF
+│       │   │   ├── TimeBasedFeatures-Dataset-120s-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-15s-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-30s-VPN.arff
+│       │   │   └── TimeBasedFeatures-Dataset-60s-VPN.arff
+│       │   ├── Scenario A2-ARFF
+│       │   │   ├── TimeBasedFeatures-Dataset-120s-NO-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-120s-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-15s-NO-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-15s-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-30s-NO-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-30s-VPN.arff
+│       │   │   ├── TimeBasedFeatures-Dataset-60s-NO-VPN.arff
+│       │   │   └── TimeBasedFeatures-Dataset-60s-VPN.arff
+│       │   └── Scenario B-ARFF
+│       │       ├── TimeBasedFeatures-Dataset-120s-AllinOne.arff
+│       │       ├── TimeBasedFeatures-Dataset-120s.arff
+│       │       ├── TimeBasedFeatures-Dataset-15s-AllinOne.arff
+│       │       ├── TimeBasedFeatures-Dataset-15s.arff
+│       │       ├── TimeBasedFeatures-Dataset-30s-AllinOne.arff
+│       │       ├── TimeBasedFeatures-Dataset-30s.arff
+│       │       ├── TimeBasedFeatures-Dataset-60s-AllinOne.arff
+│       │       └── TimeBasedFeatures-Dataset-60s.arff
+│       ├── csv
+│       │   ├── ALLFLOWMETER_HIKARI2021.csv
+│       │   ├── Darknet.csv
+│       │   ├── encrypted_sdn_flows.csv
+│       │   ├── MachineLearningCVE
+│       │   │   ├── Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv
+│       │   │   ├── Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv
+│       │   │   ├── Friday-WorkingHours-Morning.pcap_ISCX.csv
+│       │   │   ├── Monday-WorkingHours.pcap_ISCX.csv
+│       │   │   ├── Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv
+│       │   │   ├── Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv
+│       │   │   ├── Tuesday-WorkingHours.pcap_ISCX.csv
+│       │   │   └── Wednesday-workingHours.pcap_ISCX.csv
+│       │   ├── Scenario-A-merged_5s.csv
+│       │   ├── Scenario-B-merged_5s.csv
+│       │   └── TrafficLabelling 
+│       │       ├── Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv
+│       │       ├── Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv
+│       │       ├── Friday-WorkingHours-Morning.pcap_ISCX.csv
+│       │       ├── Monday-WorkingHours.pcap_ISCX.csv
+│       │       ├── Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv
+│       │       ├── Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv
+│       │       ├── Tuesday-WorkingHours.pcap_ISCX.csv
+│       │       └── Wednesday-workingHours.pcap_ISCX.csv
+│       ├── live
+│       └── pcap
+├── dataLoaders
+│   ├── arffLoader
+│   │   ├── arffDataLoader.py
+│   │   ├── arffLoader.py
+│   │   ├── __init__.py
+│   │   └── __pycache__
+│   │       ├── arffLoader.cpython-314.pyc
+│   │       ├── __init__.cpython-314.pyc
+│   │       └── __init__.py
+│   ├── autoDetectLoader
+│   │   ├── autoDetectFactory.py
+│   │   ├── autoDetectLoader.py
+│   │   ├── __init__.py
+│   │   └── __pycache__
+│   │       ├── autoDetectLoader.cpython-314.pyc
+│   │       ├── __init__.cpython-314.pyc
+│   │       └── __init__.py
+│   ├── baseLoader
+│   │   ├── abstractDataLoader.py
+│   │   ├── baseLoader.py
+│   │   ├── __init__.py
+│   │   └── __pycache__
+│   │       ├── baseLoader.cpython-314.pyc
+│   │       ├── __init__.cpython-314.pyc
+│   │       └── __init__.py
+│   ├── csvLoader
+│   │   ├── csvDataLoader.py
+│   │   ├── csvLoader.py
+│   │   ├── __init__.py
+│   │   └── __pycache__
+│   │       ├── csvLoader.cpython-314.pyc
+│   │       ├── __init__.cpython-314.pyc
+│   │       └── __init__.py
+│   ├── __init__.py
+│   ├── liveStreamLoader
+│   │   └── __init__.py
+│   ├── loaderServices
+│   │   ├── dataLoaderService.py
+│   │   ├── __init__.py
+│   │   ├── loaderService.py
+│   │   └── __pycache__
+│   │       ├── __init__.cpython-314.pyc
+│   │       ├── __init__.py
+│   │       └── loaderService.cpython-314.pyc
+│   ├── pcapLoader
+│   │   ├── __init__.py
+│   │   ├── pcapLoader.py
+│   │   └── __pycache__
+│   │       ├── __init__.cpython-314.pyc
+│   │       ├── __init__.py
+│   │       └── pcapLoader.cpython-314.pyc
+│   └── __pycache__
+│       ├── __init__.cpython-314.pyc
+│       └── __init__.py
+├── deployment
+│   ├── ciCd
+│   ├── deploymentServices
+│   ├── docker
+│   │   ├── docker-compose.yml
+│   │   ├── docker-entrypoint.sh
+│   │   └── Dockerfile
+│   ├── __init__.py
+│   ├── kubernetes
+│   │   ├── helmChart
+│   │   │   └── templates
+│   │   └── p22-ids-deployment.yaml
+│   ├── monitoring
+│   │   ├── alerting
+│   │   ├── grafana
+│   │   └── prometheus
+│   └── terraformConfigs
+├── docs
+│   ├── apiDocs
+│   ├── architecture
+│   ├── architectureDiagrams
+│   │   ├── 01_master_workflow.mmd
+│   │   ├── 02_data_pipeline.mmd
+│   │   ├── 03_feature_engineering.mmd
+│   │   ├── 04_model_architecture.mmd
+│   │   ├── 05_adversarial_training.mmd
+│   │   ├── 06_deployment_architecture.mmd
+│   │   ├── 07_execution_sequence.mmd
+│   │   ├── 08_training_pipeline.mmd
+│   │   ├── 09_inference_pipeline.mmd
+│   │   ├── 10_ensemble_classifier.mmd
+│   │   ├── encrypted_traffic_classification.png
+│   │   ├── FlowChart.mmd
+│   │   ├── FlowChart.svg
+│   │   ├── ml_project_pipeline.png
+│   │   ├── system_workflow.mermaid
+│   │   └── workflow_diagram.mermaid
+│   ├── developerGuide
+│   ├── __init__.py
+│   ├── markdownDocs
+│   │   ├── content.docx
+│   │   ├── content.pdf
+│   │   ├── encrypted_traffic_classification_implementations.md
+│   │   ├── IDS_Encrypted_Traffic_ML_Project_Plan.md
+│   │   ├── Literature_review_encrypted_traffic_analysis.md
+│   │   ├── P22_Complete_System_Workflow.md
+│   │   ├── P22_Project_Plan.md
+│   │   ├── PROJECT_EXECUTION_FLOW.md
+│   │   ├── Project_Plan_and_Workflow.md
+│   │   ├── Project_Walkthrough.md
+│   │   ├── Research_Paper_Analysis__Intrusion_Detection_Syste.md
+│   │   ├── research_paper_drawbacks.md
+│   │   └── step_by_step_research_flow.md
+│   ├── projectDocumentation
+│   │   ├── Project_Roadmap.md
+│   │   └── Reports
+│   │       └── technical_architecture.md
+│   └── userGuide
+├── evaluation
+│   ├── evaluationService
+│   │   ├── evaluationService.py
+│   │   └── __init__.py
+│   ├── evaluationServices
+│   │   └── __init__.py
+│   ├── explainability
+│   │   ├── explainServices
+│   │   │   └── __init__.py
+│   │   ├── gradCam
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── lime
+│   │   │   └── __init__.py
+│   │   └── shap
+│   │       └── __init__.py
+│   ├── __init__.py
+│   ├── metrics
+│   │   ├── classificationMetrics
+│   │   │   └── __init__.py
+│   │   ├── customMetrics
+│   │   │   └── __init__.py
+│   │   ├── idsMetrics
+│   │   │   └── __init__.py
+│   │   ├── improved_threshold_tuner.py
+│   │   ├── __init__.py
+│   │   ├── metricsCalculator.py
+│   │   ├── metricsServices
+│   │   │   └── __init__.py
+│   │   ├── p22_kpi_calculator.py
+│   │   ├── regressionMetrics
+│   │   │   └── __init__.py
+│   │   └── thresholdTuner.py
+│   ├── metricsCalculators
+│   │   ├── baseMetrics.py
+│   │   ├── classificationMetrics.py
+│   │   ├── curveMetrics.py
+│   │   └── __init__.py
+│   ├── reports
+│   │   ├── comparisonReports
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── performanceReports
+│   │   │   └── __init__.py
+│   │   ├── reportGenerators
+│   │   │   └── __init__.py
+│   │   └── reportServices
+│   │       └── __init__.py
+│   └── visualization
+│       ├── attentionHeatmaps
+│       │   └── __init__.py
+│       ├── baseVisualization.py
+│       ├── confusionMatrix
+│       │   └── __init__.py
+│       ├── confusionMatrixVisualization.py
+│       ├── curveVisualization.py
+│       ├── distributionPlots
+│       │   └── __init__.py
+│       ├── featureImportance
+│       │   └── __init__.py
+│       ├── featureVisualization.py
+│       ├── __init__.py
+│       ├── learningCurves
+│       │   └── __init__.py
+│       ├── metricsVisualization.py
+│       ├── performanceVisualizer.py
+│       ├── precisionRecall
+│       │   └── __init__.py
+│       ├── rocCurves
+│       │   └── __init__.py
+│       ├── visualizationServices
+│       │   └── __init__.py
+│       └── vizServices
+│           └── __init__.py
+├── features
+│   ├── featureEngineering
+│   │   ├── baseEngineer
+│   │   │   ├── baseEngineer.py
+│   │   │   └── __init__.py
+│   │   ├── dask_feature_engineering.py
+│   │   ├── directionalFeatures
+│   │   │   └── __init__.py
+│   │   ├── domainEngineer
+│   │   │   ├── domainEngineer.py
+│   │   │   └── __init__.py
+│   │   ├── engineeringService
+│   │   │   ├── engineeringService.py
+│   │   │   └── __init__.py
+│   │   ├── engineeringServices
+│   │   │   └── __init__.py
+│   │   ├── featureEngineer.py
+│   │   ├── featureFusion
+│   │   │   └── __init__.py
+│   │   ├── fractalDimension
+│   │   │   └── __init__.py
+│   │   ├── hurstExponent
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── interactionEngineer
+│   │   │   ├── __init__.py
+│   │   │   └── interactionEngineer.py
+│   │   ├── spectralEntropy
+│   │   │   └── __init__.py
+│   │   ├── statisticalEngineer
+│   │   │   ├── __init__.py
+│   │   │   └── statisticalEngineer.py
+│   │   ├── temporalEngineer
+│   │   │   ├── __init__.py
+│   │   │   └── temporalEngineer.py
+│   │   ├── temporalInvariant
+│   │   │   └── __init__.py
+│   │   ├── temporalInvariantFeatures
+│   │   │   └── __init__.py
+│   │   ├── temporal_invariant_features.py
+│   │   ├── tlsEntropyAnalyzer
+│   │   │   └── __init__.py
+│   │   ├── tls_entropy_analyzer.py
+│   │   └── tlsEntropyFeatures
+│   │       └── __init__.py
+│   ├── featureExtraction
+│   │   ├── advancedFeatureExtractor.py
+│   │   ├── baseExtractor
+│   │   │   ├── baseExtractor.py
+│   │   │   └── __init__.py
+│   │   ├── baseFeatureExtractor.py
+│   │   ├── entropyFeatures
+│   │   │   └── __init__.py
+│   │   ├── extractionService
+│   │   │   ├── extractionService.py
+│   │   │   └── __init__.py
+│   │   ├── extractionServices
+│   │   │   └── __init__.py
+│   │   ├── flowExtractor
+│   │   │   ├── flowExtractor.py
+│   │   │   └── __init__.py
+│   │   ├── flowFeatures
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── packetFeatures
+│   │   │   └── __init__.py
+│   │   ├── payloadExtractor
+│   │   │   ├── __init__.py
+│   │   │   └── payloadExtractor.py
+│   │   ├── protocolFeatures
+│   │   │   └── __init__.py
+│   │   ├── statisticalExtractor
+│   │   │   ├── __init__.py
+│   │   │   └── statisticalExtractor.py
+│   │   ├── statisticalFeatureExtractor.py
+│   │   ├── statisticalFeatures
+│   │   │   └── __init__.py
+│   │   ├── temporalExtractor
+│   │   │   ├── __init__.py
+│   │   │   └── temporalExtractor.py
+│   │   ├── temporalFeatures
+│   │   │   └── __init__.py
+│   │   ├── temporalInvariantExtractor.py
+│   │   ├── timingFeatures
+│   │   │   └── __init__.py
+│   │   ├── tlsEntropyAnalyzer.py
+│   │   └── tlsFeatures
+│   │       └── __init__.py
+│   ├── featureSelection
+│   │   ├── baseSelector
+│   │   │   ├── baseSelector.py
+│   │   │   └── __init__.py
+│   │   ├── correlationAnalysis
+│   │   │   └── __init__.py
+│   │   ├── embeddedMethods
+│   │   │   └── __init__.py
+│   │   ├── embeddedSelector
+│   │   │   ├── embeddedSelector.py
+│   │   │   └── __init__.py
+│   │   ├── ensembleFeatureSelector.py
+│   │   ├── featureSelector.py
+│   │   ├── filterMethods
+│   │   │   └── __init__.py
+│   │   ├── filterSelector
+│   │   │   ├── filterSelector.py
+│   │   │   └── __init__.py
+│   │   ├── hybridSelector
+│   │   │   ├── hybridSelector.py
+│   │   │   └── __init__.py
+│   │   ├── importanceRanking
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── mutualInformation
+│   │   │   └── __init__.py
+│   │   ├── mutualInformationSelector.py
+│   │   ├── randomForestSelector.py
+│   │   ├── recursiveElimination
+│   │   │   └── __init__.py
+│   │   ├── selectionService
+│   │   │   ├── __init__.py
+│   │   │   └── selectionService.py
+│   │   ├── selectionServices
+│   │   │   └── __init__.py
+│   │   ├── wrapperMethods
+│   │   │   └── __init__.py
+│   │   └── wrapperSelector
+│   │       ├── __init__.py
+│   │       └── wrapperSelector.py
+│   ├── featureServices
+│   │   ├── featureEngineeringService.py
+│   │   └── __init__.py
+│   └── __init__.py
+├── inference
+│   ├── batchInference
+│   │   └── __init__.py
+│   ├── inferenceServices
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── postProcessing
+│   │   └── __init__.py
+│   ├── predictors
+│   │   └── __init__.py
+│   └── realtimeInference
+│       └── __init__.py
+├── __init__.py
+├── logs
+│   ├── api
+│   ├── inference
+│   ├── __init__.py
+│   ├── system
+│   └── training
+├── main.py
+├── modelRegistry
+│   ├── bestModels
+│   │   └── __init__.py
+│   ├── checkpoints
+│   │   └── __init__.py
+│   ├── exportedModels
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── modelLoader
+│   │   └── __init__.py
+│   ├── modelSaver
+│   │   └── __init__.py
+│   ├── modelVersioning
+│   │   └── __init__.py
+│   ├── registryServices
+│   │   └── __init__.py
+│   └── savedModels
+│       └── __init__.py
+├── models
+│   ├── adversarialTraining
+│   │   ├── adversarialServices
+│   │   │   └── __init__.py
+│   │   ├── adversarial_trainer.py
+│   │   ├── adversarialTrainer.py
+│   │   ├── attacks
+│   │   │   └── __init__.py
+│   │   ├── carliniWagner
+│   │   │   └── __init__.py
+│   │   ├── defenses
+│   │   │   └── __init__.py
+│   │   ├── fgsm
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── pgd
+│   │   │   └── __init__.py
+│   │   └── robustnessEvaluation
+│   │       └── __init__.py
+│   ├── architectures
+│   │   ├── architectureService
+│   │   │   ├── architectureService.py
+│   │   │   └── __init__.py
+│   │   ├── architectureServices
+│   │   │   └── __init__.py
+│   │   ├── attentionModel
+│   │   │   ├── attentionModel.py
+│   │   │   └── __init__.py
+│   │   ├── attentionModule
+│   │   │   └── __init__.py
+│   │   ├── attentionModule.py
+│   │   ├── autoencoderModel
+│   │   │   ├── autoencoderModel.py
+│   │   │   └── __init__.py
+│   │   ├── autoencoderModule
+│   │   │   └── __init__.py
+│   │   ├── baseModel
+│   │   │   ├── baseModel.py
+│   │   │   └── __init__.py
+│   │   ├── biLstmModule
+│   │   │   └── __init__.py
+│   │   ├── changeDetectionModule.py
+│   │   ├── classifierHeads
+│   │   │   └── __init__.py
+│   │   ├── cnnModel
+│   │   │   ├── cnnModel.py
+│   │   │   └── __init__.py
+│   │   ├── cnnModels
+│   │   │   └── __init__.py
+│   │   ├── cnnModule
+│   │   │   └── __init__.py
+│   │   ├── cnnModule.py
+│   │   ├── customLosses.py
+│   │   ├── ensembleModule.py
+│   │   ├── hybridCnnBiLstmAttention
+│   │   │   └── __init__.py
+│   │   ├── hybridCnnBiLstmAttention.py
+│   │   ├── hybrid_cnn_lstm.py
+│   │   ├── hybridModel
+│   │   │   ├── hybridModel.py
+│   │   │   └── __init__.py
+│   │   ├── hybridModels
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── lstmModel
+│   │   │   ├── __init__.py
+│   │   │   └── lstmModel.py
+│   │   ├── lstmModels
+│   │   │   └── __init__.py
+│   │   ├── lstmModule
+│   │   │   └── __init__.py
+│   │   ├── lstmModule.py
+│   │   ├── transformerModels
+│   │   │   └── __init__.py
+│   │   └── transformerModule
+│   │       └── __init__.py
+│   ├── crossValidation
+│   │   ├── cvServices
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── kFold
+│   │   │   └── __init__.py
+│   │   ├── leaveOneOut
+│   │   │   └── __init__.py
+│   │   ├── stratifiedKFold
+│   │   │   └── __init__.py
+│   │   └── timeSeriesSplit
+│   │       └── __init__.py
+│   ├── ensemble
+│   │   ├── baseEnsemble
+│   │   │   ├── baseEnsemble.py
+│   │   │   └── __init__.py
+│   │   ├── catboost
+│   │   │   ├── catboostModel.py
+│   │   │   └── __init__.py
+│   │   ├── ensembleService
+│   │   │   ├── ensembleService.py
+│   │   │   └── __init__.py
+│   │   ├── ensembleServices
+│   │   │   └── __init__.py
+│   │   ├── gradientBoosting
+│   │   │   ├── gradientBoosting.py
+│   │   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── lightgbm
+│   │   │   ├── __init__.py
+│   │   │   └── lightgbmModel.py
+│   │   ├── lightGbm
+│   │   │   └── __init__.py
+│   │   ├── randomForest
+│   │   │   ├── __init__.py
+│   │   │   └── randomForest.py
+│   │   ├── stackingEnsemble
+│   │   │   └── __init__.py
+│   │   ├── votingEnsemble
+│   │   │   └── __init__.py
+│   │   └── xgboost
+│   │       ├── __init__.py
+│   │       └── xgboostModel.py
+│   ├── __init__.py
+│   ├── modelServices
+│   │   └── __init__.py
+│   └── tuning
+│       ├── bayesianOptimization
+│       │   └── __init__.py
+│       ├── gridSearch
+│       │   └── __init__.py
+│       ├── hyperopt
+│       │   └── __init__.py
+│       ├── __init__.py
+│       ├── optuna
+│       │   └── __init__.py
+│       ├── randomSearch
+│       │   └── __init__.py
+│       ├── searchSpaces
+│       │   └── __init__.py
+│       └── tuningServices
+│           └── __init__.py
+├── notebooks
+│   ├── dataExploration
+│   ├── evaluationAnalysis
+│   ├── featureAnalysis
+│   ├── __init__.py
+│   ├── modelExperimentation
+│   └── prototyping
+│       ├── 01_CSV_Ingestion_and_Cleaning.ipynb
+│       ├── 01_Quick_Start.ipynb
+│       ├── 02_PCAP_Processing.ipynb
+│       ├── 02_PCAP_to_Flows_and_Processing.ipynb
+│       ├── 03_Feature_Engineering_Attention.ipynb
+│       ├── 03_Model_Training_and_Tuning.ipynb
+│       ├── 04_Complete_End_to_End_Workflow.ipynb
+│       ├── 05_Adversarial_Training_and_Evaluation.ipynb
+│       └── 06_Ensemble_Evaluation_and_ZeroDay.ipynb
+├── outputs
+│   ├── evaluation
+│   │   ├── figures
+│   │   │   ├── Darknet_confusion_matrix_normalized.png
+│   │   │   ├── Darknet_confusion_matrix.png
+│   │   │   ├── Darknet_kpi_dashboard.png
+│   │   │   ├── Darknet_metrics_bar.png
+│   │   │   ├── Darknet_per_class_metrics.png
+│   │   │   ├── Darknet_pr_curves.png
+│   │   │   └── Darknet_roc_curves.png
+│   │   └── reports
+│   │       ├── Darknet_metrics.json
+│   │       └── Darknet_report.txt
+│   ├── exports
+│   ├── figures
+│   ├── __init__.py
+│   ├── legacyOutputs
+│   │   └── training
+│   ├── models
+│   ├── outputs
+│   │   ├── checkpoints
+│   │   ├── logs
+│   │   ├── models
+│   │   ├── predictions
+│   │   ├── reports
+│   │   └── visualizations
+│   ├── pipeline_log.txt
+│   ├── pipeline_results
+│   │   ├── figures
+│   │   │   ├── Darknet_class_distribution.png
+│   │   │   ├── Darknet_confusion_matrix_normalized.png
+│   │   │   ├── Darknet_confusion_matrix_raw.png
+│   │   │   ├── Darknet_feature_importance.png
+│   │   │   ├── Darknet_metrics_bar.png
+│   │   │   ├── Darknet_metrics_radar.png
+│   │   │   ├── Darknet_per_class_metrics.png
+│   │   │   ├── Darknet_pr_curves.png
+│   │   │   └── Darknet_roc_curves.png
+│   │   └── reports
+│   │       ├── Darknet_report.txt
+│   │       └── Darknet_results.json
+│   ├── pipeline_run.log
+│   ├── reports
+│   └── results
+├── pipeline_output.log
+├── pipelines
+│   ├── dataPipeline
+│   │   └── __init__.py
+│   ├── evaluationPipeline
+│   │   └── __init__.py
+│   ├── featurePipeline
+│   │   └── __init__.py
+│   ├── inferencePipeline
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── pipelineServices
+│   │   └── __init__.py
+│   └── trainingPipeline
+│       └── __init__.py
+├── preprocessing
+│   ├── balancers
+│   │   ├── dataBalancer.py
+│   │   ├── __init__.py
+│   │   └── smoteBalancer.py
+│   ├── base
+│   │   └── __init__.py
+│   ├── cleaners
+│   │   ├── dataCleaner.py
+│   │   └── __init__.py
+│   ├── encoders
+│   │   ├── dataEncoder.py
+│   │   ├── __init__.py
+│   │   └── labelEncoder.py
+│   ├── __init__.py
+│   ├── missingValueHandlers
+│   │   ├── __init__.py
+│   │   └── meanImputer.py
+│   ├── normalizers
+│   │   ├── dataNormalizer.py
+│   │   └── __init__.py
+│   ├── outlierHandlers
+│   │   └── __init__.py
+│   ├── preprocessingPipeline.py
+│   ├── preprocessingServices
+│   │   ├── __init__.py
+│   │   └── preprocessingService.py
+│   ├── scalers
+│   │   ├── dataScaler.py
+│   │   ├── __init__.py
+│   │   └── standardScaler.py
+│   ├── transformers
+│   │   ├── dataTransformer.py
+│   │   └── __init__.py
+│   └── validators
+│       ├── dataValidator.py
+│       └── __init__.py
+├── __pycache__
+│   └── __init__.cpython-314.pyc
+├── references
+│   ├── datasets
+│   │   └── __init__.py
+│   ├── externalImplementations
+│   │   ├── Awesome_NTA
+│   │   │   ├── __init__.py
+│   │   │   └── README.md
+│   │   ├── Efficient_CNN_BiLSTM_for_Network_IDS
+│   │   │   ├── __init__.py
+│   │   │   ├── LICENSE
+│   │   │   ├── NSL_KDD_Final.ipynb
+│   │   │   ├── README.md
+│   │   │   └── UNSW_NID_Final.ipynb
+│   │   ├── Encrypted_Traffic_Classification_with_Deep_Learning
+│   │   │   ├── dataset
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── originalDataset
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── SelectedFeatures_10s_TOR_NonTOR.csv
+│   │   │   │   │   └── TimeBasedFeatures_10s_Layer2.csv
+│   │   │   │   └── pre_processedDataset
+│   │   │   │       ├── __init__.py
+│   │   │   │       ├── Scenario1.csv
+│   │   │   │       ├── Scenario2.csv
+│   │   │   │       └── Scenario3.csv
+│   │   │   ├── __init__.py
+│   │   │   ├── models
+│   │   │   │   ├── First_Scenario.ipynb
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── Second_Scenario.ipynb
+│   │   │   │   └── Third_Scenario.ipynb
+│   │   │   └── README.md
+│   │   ├── ETA_Resource
+│   │   │   ├── ETA.png
+│   │   │   ├── __init__.py
+│   │   │   ├── LICENSE
+│   │   │   └── README.md
+│   │   ├── __init__.py
+│   │   └── Network_Traffic_Classification
+│   │       ├── Dataset
+│   │       │   ├── How_to_get_the_data.txt
+│   │       │   └── __init__.py
+│   │       ├── DecisionTree
+│   │       │   ├── 7_cm_dt.png
+│   │       │   ├── cm.png
+│   │       │   ├── DecisionTree.ipynb
+│   │       │   ├── decisiontree_model.sav
+│   │       │   ├── decisiontree.py
+│   │       │   ├── decisiontree.txt
+│   │       │   ├── __init__.py
+│   │       │   └── predict.py
+│   │       ├── dictionary.py
+│   │       ├── DNN
+│   │       │   ├── cm.png
+│   │       │   ├── dnn_model1.sav
+│   │       │   ├── dnn_model.sav
+│   │       │   ├── dnn.py
+│   │       │   ├── dnn.txt
+│   │       │   ├── __init__.py
+│   │       │   ├── model_1.h5
+│   │       │   └── predict.py
+│   │       ├── __init__.py
+│   │       ├── KNN
+│   │       │   ├── cm.png
+│   │       │   ├── __init__.py
+│   │       │   ├── knn_3_model.sav
+│   │       │   ├── knn.py
+│   │       │   ├── knn.txt
+│   │       │   └── predict.py
+│   │       ├── RandomForest
+│   │       │   ├── cm.png
+│   │       │   ├── __init__.py
+│   │       │   ├── predict.py
+│   │       │   ├── randomforest_model.sav
+│   │       │   ├── randomforest.py
+│   │       │   └── randomforest.txt
+│   │       ├── README.md
+│   │       └── test.txt
+│   ├── implementations
+│   │   └── __init__.py
+│   ├── __init__.py
+│   └── papers
+│       └── __init__.py
+├── requirements.txt
+├── services
+│   ├── advancedDataPreprocessor.py
+│   ├── adversarial_service
+│   │   ├── __init__.py
+│   │   └── trainer.py
+│   ├── baseService.py
+│   ├── cnnModelService.py
+│   ├── configurationService.py
+│   ├── data_ingestion
+│   │   ├── arff_loader.py
+│   │   ├── csv_loader.py
+│   │   ├── __init__.py
+│   │   └── pcap_loader.py
+│   ├── dataIngestionService
+│   │   └── __init__.py
+│   ├── dataIngestionService.py
+│   ├── ensemble_service
+│   │   ├── ensemble_classifier.py
+│   │   ├── improved_ensemble_classifier.py
+│   │   └── __init__.py
+│   ├── evaluationService
+│   │   └── __init__.py
+│   ├── featureService
+│   │   └── __init__.py
+│   ├── inferenceService
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── lstmModelService.py
+│   ├── model_service
+│   │   ├── hybrid_attention_model.py
+│   │   ├── improved_hybrid_attention_model.py
+│   │   └── __init__.py
+│   ├── modelService
+│   │   └── __init__.py
+│   ├── modelTrainingService.py
+│   ├── monitoringService
+│   │   └── __init__.py
+│   ├── orchestratorService
+│   │   ├── __init__.py
+│   │   └── orchestrator.py
+│   ├── outputManagementService.py
+│   └── trainingService
+│       └── __init__.py
+├── structure.txt
+├── training
+│   ├── baseTrainer
+│   │   ├── baseTrainer.py
+│   │   └── __init__.py
+│   ├── callbacks
+│   │   ├── callbacks.py
+│   │   └── __init__.py
+│   ├── checkpointing
+│   │   └── __init__.py
+│   ├── experimentTracking
+│   │   └── __init__.py
+│   ├── __init__.py
+│   ├── losses
+│   │   └── __init__.py
+│   ├── optimizers
+│   │   └── __init__.py
+│   ├── pytorchTrainer
+│   │   ├── __init__.py
+│   │   └── pytorchTrainer.py
+│   ├── regularizers
+│   │   └── __init__.py
+│   ├── schedulers
+│   │   └── __init__.py
+│   ├── trainers
+│   │   ├── hyperparameterTuner.py
+│   │   ├── __init__.py
+│   │   └── modelTrainer.py
+│   ├── trainingService
+│   │   ├── __init__.py
+│   │   └── trainingService.py
+│   └── trainingServices
+│       └── __init__.py
+├── tuning
+│   ├── crossValidation
+│   │   ├── crossValidation.py
+│   │   ├── __init__.py
+│   │   └── nestedCV.py
+│   ├── hyperparameterTuning
+│   │   ├── hyperparameterTuning.py
+│   │   └── __init__.py
+│   ├── __init__.py
+│   └── tuningService
+│       ├── __init__.py
+│       └── tuningService.py
+└── utils
+    ├── compare_models.py
+    ├── configLoader.py
+    ├── constants
+    │   └── __init__.py
+    ├── converters
+    │   └── __init__.py
+    ├── dataCombiner.py
+    ├── decorators
+    │   └── __init__.py
+    ├── deviceManager.py
+    ├── fileUtils.py
+    ├── helpers
+    │   └── __init__.py
+    ├── __init__.py
+    ├── loggerSetup.py
+    ├── pathUtils.py
+    ├── seedManager.py
+    ├── timeSeriesConverter.py
+    └── validators
+        └── __init__.py
+
+338 directories, 581 files
