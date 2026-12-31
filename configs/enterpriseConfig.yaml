@@ -1,0 +1,111 @@
+# ============================================================================
+# P22 Enterprise NDR Configuration
+# ============================================================================
+# Controls all Enterprise NDR modules (Phases 1-4) without altering legacy
+# ML/CV/Tuning pipelines. Loaded via ConfigLoader().loadConfig("enterpriseConfig").
+
+enterprise:
+  enabled: true
+  platformName: "P22-Enterprise-NDR"
+  version: "2.0.0"
+
+# ----------------------------------------------------------------------------
+# PHASE 1: High-Throughput Enterprise Ingestion & Protocol Enrichment
+# ----------------------------------------------------------------------------
+ingestion:
+  kafka:
+    enabled: true
+    bootstrapServers: "redpanda:9092"
+    topicFlows: "p22.ndr.flows"
+    topicAlerts: "p22.ndr.alerts"
+    consumerGroup: "p22-ndr-engine"
+    batchSize: 256
+    pollTimeoutSec: 1.0
+    fallbackInMemory: true
+
+  ipfix:
+    enabled: true
+    listenHost: "0.0.0.0"
+    netflowPort: 2055
+    ipfixPort: 4739
+    maxBufferSize: 10000
+
+tlsFingerprinting:
+  enabled: true
+  computeJa4: true
+  computeJa4s: true
+  computeJa4h: true
+  inspectQuicHttp3: true
+  validateCertificates: true
+  knownMaliciousJa4:
+    t13d1516h2_8daaf6152771_e5627efa2ab1: "CobaltStrike-TLS-Default"
+    t12d131200_c02f_a1b2c3d4e5f6: "Sliver-C2-TLS12"
+    t13d171500_8daaf6152771_b0da82dd1658: "Metasploit-Meterpreter-TLS"
+
+# ----------------------------------------------------------------------------
+# PHASE 2: Unsupervised Behavioral AI & Entity Baselining
+# ----------------------------------------------------------------------------
+entityProfiler:
+  enabled: true
+  internalCidrs:
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+  trackMacAndHostname: true
+  inferRoles: true
+
+behavioralBaseline:
+  enabled: true
+  windows:
+    - "1h"
+    - "24h"
+    - "7d"
+  minFlowsForBaseline: 15
+  isolationForestContamination: 0.05
+  zScoreThreshold: 3.0
+  beaconPeriodicityThreshold: 0.85
+  anomalyThreshold: 0.60
+
+threatCorrelation:
+  enabled: true
+  incidentWindowSec: 3600
+  minThreatScoreForIncident: 40
+  mitreMappingEnabled: true
+
+# ----------------------------------------------------------------------------
+# PHASE 3: Autonomous Response & Enterprise Integrations
+# ----------------------------------------------------------------------------
+response:
+  enabled: true
+  dryRun: true
+  autoContainThreshold: 85
+  allowlistCidrs:
+    - "127.0.0.1/32"
+    - "10.0.0.1/32"
+  adapters:
+    - "webhook"
+    - "iptables"
+    - "palo_alto"
+    - "fortigate"
+    - "tcp_rst"
+
+integrations:
+  siem:
+    enabled: true
+    format: "CEF"
+    syslogHost: "127.0.0.1"
+    syslogPort: 514
+  threatIntel:
+    enabled: true
+    providers:
+      - "stix_taxii_local"
+      - "abuseipdb_cache"
+      - "otx_cache"
+
+# ----------------------------------------------------------------------------
+# PHASE 4: Enterprise SOC Web Dashboard
+# ----------------------------------------------------------------------------
+frontend:
+  enabled: true
+  port: 3001
+  websocketPath: "/ws/ndr"

@@ -1,0 +1,78 @@
+# ============================================================================
+# P22 Tier-1 Enterprise & Carrier/Data-Center Network Configuration
+# ============================================================================
+# Configures distributed capture sensors, VLAN/VXLAN decapsulation,
+# network context, RBAC/multi-tenancy, compliance retention, and KEDA scaling.
+
+enterpriseNetwork:
+  enabled: true
+  deploymentTier: "tier1-carrier"
+  targetThroughputGbps: 100
+
+sensors:
+  captureEngine:
+    backend: "af_packet_tpacket_v3"  # af_packet_tpacket_v3 | pf_ring | dpdk
+    ringBufferMb: 2048
+    rssQueues: 16
+    cpuPinning: true
+    zeroCopy: true
+  tunnels:
+    stripVlan8021Q: true
+    stripQinQ8021ad: true
+    stripVxlan: true
+    stripGre: true
+    stripGeneve: true
+    stripErspan: true
+    stripMpls: true
+  edgeProbe:
+    compression: "zstd"
+    wireFormat: "protobuf"
+    mtlsEnabled: true
+    batchSize: 512
+    prometheusPort: 9108
+
+networkContext:
+  adLdapSync: true
+  dhcpDnsPassiveTracking: true
+  cloudMetadataSync:
+    awsVpcFlowLogs: true
+    azureNsgFlowLogs: true
+    gcpVpcFlowLogs: true
+  routingProtocols:
+    bgpAware: true
+    ospfAware: true
+
+rbac:
+  jwtAlgorithm: "HS256"
+  oidcEnabled: true
+  samlReady: true
+  roles:
+    SuperAdmin: ["*"]
+    SOC-Tier1: ["alerts:read", "incidents:read", "copilot:read"]
+    SOC-Tier2: ["alerts:read", "incidents:read", "incidents:investigate", "copilot:hunt", "mlops:feedback"]
+    IncidentResponder: ["incidents:read", "response:contain", "response:rollback", "audit:read"]
+    Auditor: ["alerts:read", "incidents:read", "audit:read", "compliance:export"]
+
+compliance:
+  frameworks: ["SOC2", "ISO27001", "PCI-DSS", "HIPAA"]
+  immutableAuditLog: true
+  anonymizePiiIps: false
+  tieredStorage:
+    hotDays: 7       # Redis / OpenSearch
+    warmDays: 90     # Parquet / ClickHouse
+    coldDays: 365    # S3 / MinIO
+
+resilience:
+  inferenceSlaMs: 100.0
+  circuitBreakerFailureThreshold: 5
+  circuitBreakerResetSec: 30.0
+  maxQueueDepth: 5000
+  failOpenHeuristicFallback: true
+
+kubernetes:
+  keda:
+    kafkaTopic: "p22.ndr.flows"
+    consumerGroup: "p22-ndr-engine"
+    lagThreshold: 1000
+    minReplicas: 2
+    maxReplicas: 32

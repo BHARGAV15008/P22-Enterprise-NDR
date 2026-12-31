@@ -1,0 +1,75 @@
+# ============================================================================
+# P22 Enterprise NDR 2.0 — Control-Plane Configuration
+# ============================================================================
+# Loaded by api/socConfig.py. Environment variables override individual keys:
+#   P22_JWT_SECRET, P22_LICENSE_FILE, P22_DEFAULT_TENANT, P22_MODEL_CHECKPOINT
+
+controlPlane:
+  defaultTenantId: "default"
+  jwtTtlSeconds: 3600
+  # jwtSecret: "<override via P22_JWT_SECRET>"
+
+# ---------------------------------------------------------------------------
+# Per-tenant stack configuration ("*" applies to tenants without overrides)
+# ---------------------------------------------------------------------------
+tenants:
+  "*":
+    router:
+      seqLen: 20                 # model input sequence window
+      deepScanThreshold: 0.35    # below -> per-asset analyst-tuned fast path
+      highRiskThreshold: 0.60
+      criticalRiskThreshold: 0.80
+      echDeepScanScore: 0.55     # QUIC/ECH heuristic that forces deep scan
+    correlation:
+      beaconMinEvents: 6
+      beaconPeriodicityMin: 0.65
+      scanPortFloor: 12
+      exfilAsymmetryRatio: 4.0
+      exfilMinOutboundBytes: 26214400   # 25 MB
+      baselineWindowSeconds: 86400
+    approvedAiProviders: []      # e.g. ["chatgpt.com", "githubcopilot.com"]
+    soar:
+      playbooks:
+        - playbookId: pb-c2-auto
+          name: "C2 Beaconing - Auto Contain"
+          enabled: true
+          triggerSeverities: [critical]
+          triggerKinds: [c2]
+          autoContain: true
+          approvalTimeoutSec: 900
+          containmentAdapters: [edge_sensor, iptables]
+          notifyChannels: [slack, pagerduty]
+          slicePcap: true
+        - playbookId: pb-exfil-approval
+          name: "Data Exfiltration - Analyst Approval"
+          enabled: true
+          triggerSeverities: [critical, high]
+          triggerKinds: [exfiltration, shadow_ai]
+          autoContain: false
+          approvalTimeoutSec: 1800
+          containmentAdapters: [edge_sensor, crowdstrike]
+          notifyChannels: [teams]
+          slicePcap: true
+    siem:
+      syslog: []                 # e.g. [{host: "siem.corp", port: 514, protocol: "tcp"}]
+      httpCollectors: []         # e.g. [{endpoint: "https://hec.splunk:8088/...", token: "..."}]
+
+  # Example dedicated tenant override:
+  # acme:
+  #   approvedAiProviders: ["chatgpt.com"]
+  #   correlation:
+  #     beaconPeriodicityMin: 0.6
+
+# ---------------------------------------------------------------------------
+# Licensing (Ed25519 offline verification)
+# ---------------------------------------------------------------------------
+licensing:
+  licenseFile: ""                # path to signed license JSON; empty = evaluation mode
+  # Issue: python -m encryptedTrafficIDS.licensing.licenseManager generate --tenant acme ...
+
+# ---------------------------------------------------------------------------
+# Forensics
+# ---------------------------------------------------------------------------
+forensics:
+  outputDir: "/var/lib/p22-ndr/forensics"
+  pcapSliceSecondsDefault: 60

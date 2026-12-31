@@ -1,0 +1,27 @@
+# ============================================================================
+# Drift-Resistant MLOps & Active Learning Configuration
+# ============================================================================
+
+mlops:
+  enabled: true
+  driftDetection:
+    psiWarningThreshold: 0.15
+    psiCriticalThreshold: 0.25
+    ksAlpha: 0.01
+    monitoredFeatures:
+      - "tls_entropy"
+      - "iat_mean"
+      - "packet_size_mean"
+      - "bytes_per_sec"
+  shadowDeployment:
+    enabled: true
+    maxAllowedFar: 0.02        # Automated rollback if False Alarm Rate > 2%
+    minEvaluationSamples: 100
+    autoRollback: true
+  activeLearning:
+    storagePath: "data/processed/analyst_feedback.jsonl"
+    validVerdicts:
+      - "True Positive"
+      - "Benign False Positive"
+      - "Authorized Scanner"
+    retrainTriggerCount: 250

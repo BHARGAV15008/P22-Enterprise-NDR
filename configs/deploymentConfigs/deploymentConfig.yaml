@@ -1,0 +1,199 @@
+# ============================================================================
+# DEPLOYMENT CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+# ----------------------------------------
+# Application Settings
+# ----------------------------------------
+application:
+  name: "encrypted-traffic-ids"
+  version: "1.0.0"
+  environment: "development" # Options: development, staging, production
+  debug: true
+  host: "0.0.0.0"
+  port: 8000
+
+# ----------------------------------------
+# Docker Configuration
+# ----------------------------------------
+docker:
+  baseImage: "python:3.11-slim"
+  workDir: "/app"
+  exposePorts:
+    - 8000
+    - 8001
+  volumes:
+    - "./data:/app/data"
+    - "./modelRegistry:/app/modelRegistry"
+    - "./logs:/app/logs"
+  environment:
+    PYTHONUNBUFFERED: "1"
+    PYTHONDONTWRITEBYTECODE: "1"
+  healthCheck:
+    endpoint: "/health"
+    interval: "30s"
+    timeout: "10s"
+    retries: 3
+
+# ----------------------------------------
+# Kubernetes Configuration
+# ----------------------------------------
+kubernetes:
+  namespace: "ids-system"
+  replicas: 3
+
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCpuUtilization: 70
+    targetMemoryUtilization: 80
+
+  service:
+    type: "LoadBalancer"
+    port: 80
+    targetPort: 8000
+
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      nginx.ingress.kubernetes.io/rewrite-target: /
+    hosts:
+      - host: "ids.example.com"
+        paths:
+          - path: /
+            pathType: Prefix
+
+# ----------------------------------------
+# Monitoring Configuration
+# ----------------------------------------
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    scrapeInterval: "15s"
+    metricsPath: "/metrics"
+
+  grafana:
+    enabled: true
+    port: 3000
+    dashboards:
+      - "model-performance"
+      - "system-health"
+      - "api-metrics"
+
+  alerting:
+    enabled: true
+    alertManager:
+      port: 9093
+    rules:
+      - name: "HighLatency"
+        condition: "avg(response_time) > 100ms"
+        severity: "warning"
+      - name: "LowAccuracy"
+        condition: "model_accuracy < 0.95"
+        severity: "critical"
+      - name: "HighFalseAlarm"
+        condition: "false_alarm_rate > 0.02"
+        severity: "warning"
+
+# ----------------------------------------
+# CI/CD Configuration
+# ----------------------------------------
+ciCd:
+  provider: "github-actions"
+
+  stages:
+    - name: "lint"
+      commands:
+        - "ruff check ."
+        - "mypy ."
+    - name: "test"
+      commands:
+        - "pytest tests/unitTests -v"
+        - "pytest tests/integrationTests -v"
+    - name: "build"
+      commands:
+        - "docker build -t encrypted-traffic-ids ."
+    - name: "deploy"
+      environments:
+        - staging
+        - production
+
+  notifications:
+    slack:
+      enabled: false
+      webhook: ""
+    email:
+      enabled: false
+      recipients: []
+
+# ----------------------------------------
+# Security Configuration
+# ----------------------------------------
+security:
+  ssl:
+    enabled: true
+    certPath: "/etc/ssl/certs/server.crt"
+    keyPath: "/etc/ssl/private/server.key"
+
+  authentication:
+    enabled: true
+    type: "jwt"
+    secretKey: "${JWT_SECRET_KEY}"
+    tokenExpiry: 3600
+
+  rateLimit:
+    enabled: true
+    requestsPerMinute: 100
+    burstSize: 20
+
+  cors:
+    enabled: true
+    allowOrigins:
+      - "*"
+    allowMethods:
+      - "GET"
+      - "POST"
+    allowHeaders:
+      - "*"
+
+# ----------------------------------------
+# API Configuration
+# ----------------------------------------
+api:
+  prefix: "/api/v1"
+  docsUrl: "/docs"
+  redocUrl: "/redoc"
+
+  endpoints:
+    health: "/health"
+    predict: "/predict"
+    batchPredict: "/predict/batch"
+    explain: "/explain"
+    metrics: "/metrics"
+    models: "/models"
+
+# ----------------------------------------
+# Model Serving
+# ----------------------------------------
+modelServing:
+  defaultModel: "hybridCnnBiLstmAttention"
+  modelPath: "modelRegistry/bestModels"
+  preloadModels: true
+  warmupRequests: 10
+
+  inference:
+    batchSize: 32
+    maxQueueSize: 1000
+    timeout: 30
+    asyncEnabled: true

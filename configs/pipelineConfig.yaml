@@ -1,0 +1,712 @@
+# ============================================================================
+# MASTER PIPELINE CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+# Complete end-to-end pipeline configuration
+# Follows: 01_master_workflow.mmd, 07_execution_sequence.mmd
+# User can customize every aspect of the pipeline
+# ============================================================================
+
+# ----------------------------------------
+# Pipeline Information
+# ----------------------------------------
+metadata:
+  pipelineName: "IDS-EncryptedTraffic-Training-v1.0"
+  version: "1.0.0"
+  description: "Complete training pipeline for encrypted traffic classification"
+  author: "ML Team"
+  date: "2026-02-09"
+
+# ----------------------------------------
+# Execution Mode
+# ----------------------------------------
+execution:
+  # Mode: full, data_only, features_only, training_only, eval_only
+  mode: "full"
+
+  # Random seed for reproducibility
+  seed: 42
+
+  # Device: auto, cuda, cpu, mps
+  device: "auto"
+
+  # Logging level: DEBUG, INFO, WARNING, ERROR
+  logLevel: "INFO"
+
+  # Enable verbose output
+  verbose: true
+
+  # Enable progress bars
+  showProgress: true
+
+# ==========================================
+# 1. DATA LOADING (01_master_workflow.mmd - Input Layer)
+# ==========================================
+data:
+  # ----------------------------------------
+  # Data Source
+  # ----------------------------------------
+  source:
+    # Type: csv, arff, pcap, live, auto
+    type: "auto" # Auto-detect file type
+
+    # File path(s)
+    paths:
+      - "data/raw/csv/ALLFLOWMETER_HIKARI2021.csv"
+      # Add multiple files for batch processing
+      # - "data/raw/arff/scenario_a.arff"
+      # - "data/raw/pcap/traffic.pcap"
+
+    # For live capture
+    live:
+      interface: "eth0"
+      duration: 300 # seconds
+      packetCount: null # null = unlimited
+
+  # ----------------------------------------
+  # Data Validation
+  # ----------------------------------------
+  validation:
+    enabled: true
+    checks:
+      - "schema"
+      - "missing_values"
+      - "duplicates"
+      - "outliers"
+
+    # Schema validation
+    schema:
+      expectedColumns: [] # Empty = auto-detect
+      requiredColumns: []
+
+    # Fail on validation error
+    strictMode: false
+
+  # ----------------------------------------
+  # Data Splitting
+  # ----------------------------------------
+  split:
+    # Train/Val/Test split ratios
+    trainSize: 0.7
+    valSize: 0.15
+    testSize: 0.15
+
+    # Stratify by target column
+    stratify: true
+    targetColumn: "label"
+
+    # Shuffle before splitting
+    shuffle: true
+
+    # Random state
+    randomState: 42
+
+  # ----------------------------------------
+  # Output
+  # ----------------------------------------
+  output:
+    saveProcessed: true
+    outputDir: "data/processed"
+    format: "parquet" # Options: csv, parquet, hdf5
+
+# ==========================================
+# 2. PREPROCESSING (01_master_workflow.mmd - Data Processing Layer)
+# ==========================================
+preprocessing:
+  enabled: true
+
+  # Load configuration from separate file (overrides below)
+  configFile: "configs/dataConfigs/preprocessingConfig.yaml"
+
+  # Or define inline
+  steps:
+    # ----------------------------------------
+    # Cleaning
+    # ----------------------------------------
+    - name: "remove_duplicates"
+      enabled: true
+
+    - name: "handle_missing"
+      enabled: true
+      params:
+        strategy: "median" # mean, median, mode, drop, forward_fill
+        threshold: 0.5 # Drop column if > 50% missing
+
+    - name: "remove_outliers"
+      enabled: true
+      params:
+        method: "iqr" # iqr, z_score, isolation_forest
+        threshold: 3.0
+        action: "clip" # clip, remove
+
+    # ----------------------------------------
+    # Encoding
+    # ----------------------------------------
+    - name: "encode_categorical"
+      enabled: true
+      params:
+        method: "label" # label, onehot, target
+        targetColumn: "label"
+
+    # ----------------------------------------
+    # Scaling/Normalization
+    # ----------------------------------------
+    - name: "scale"
+      enabled: true
+      params:
+        method: "standard" # standard, minmax, robust, maxabs
+        excludeColumns: ["label"]
+
+    # ----------------------------------------
+    # Class Balancing
+    # ----------------------------------------
+    - name: "balance_classes"
+      enabled: true
+      params:
+        method: "smote" # smote, adasyn, random_undersample, random_oversample
+        ratio: 0.8 # Target minority/majority ratio
+        kNeighbors: 5
+
+# ==========================================
+# 3. FEATURE ENGINEERING (03_feature_engineering.mmd)
+# ==========================================
+features:
+  enabled: true
+
+  # Load configuration from separate file
+  configFile: "configs/featureConfigs/featureConfig.yaml"
+
+  # Or define inline
+  pipeline:
+    # ----------------------------------------
+    # Extraction
+    # ----------------------------------------
+    extraction:
+      enabled: true
+      methods:
+        - name: "statistical"
+          enabled: true
+        - name: "flow"
+          enabled: true
+        - name: "temporal"
+          enabled: true
+        - name: "tls_entropy"
+          enabled: true
+        - name: "temporal_invariant"
+          enabled: true
+
+    # ----------------------------------------
+    # Engineering
+    # ----------------------------------------
+    engineering:
+      enabled: true
+      methods:
+        - name: "interaction"
+          enabled: true
+        - name: "ratio"
+          enabled: true
+        - name: "temporal_windows"
+          enabled: true
+
+    # ----------------------------------------
+    # Selection
+    # ----------------------------------------
+    selection:
+      enabled: true
+      # User selects method: filter, wrapper, embedded, hybrid
+      method: "hybrid"
+
+      # Method-specific configuration
+      filter:
+        methods: ["variance", "correlation", "mutual_info"]
+
+      embedded:
+        methods: ["random_forest", "xgboost", "lasso"]
+
+      hybrid:
+        ensembleVoting: true
+        votingThreshold: 0.5
+
+      # Maximum features to select
+      maxFeatures: 100
+
+  # ----------------------------------------
+  # Output
+  # ----------------------------------------
+  output:
+    saveFeatures: true
+    saveTransformers: true
+    saveImportance: true
+    outputDir: "outputs/features"
+
+# ==========================================
+# 4. MODEL CONFIGURATION (04_model_architecture.mmd)
+# ==========================================
+model:
+  # ----------------------------------------
+  # Model Selection (USER CHOICE)
+  # ----------------------------------------
+  # User selects from:
+  # Traditional: rf, xgboost, lightgbm, svm, knn
+  # Deep Learning: cnn1d, lstm, bilstm, gru, transformer
+  # Hybrid: hybrid_cnn_bilstm_attention, cnn_lstm, cnn_attention
+  # Ensemble: voting, stacking, bagging, boosting
+  type: "hybrid_cnn_bilstm_attention"
+
+  # Load model-specific config
+  configFile: "configs/modelConfigs/modelConfig.yaml"
+
+  # Or define inline (example for hybrid model)
+  hybridCnnBilstmAttention:
+    inputFeatures: 100 # Determined by feature selection
+    numClasses: 10 # Determined by dataset
+
+    # CNN module
+    cnn:
+      filters: [64, 128, 256]
+      kernelSizes: [3, 3, 3]
+      strides: [1, 1, 1]
+      activation: "relu"
+      dropout: 0.3
+
+    # BiLSTM module
+    bilstm:
+      hiddenSize: 128
+      nLayers: 2
+      dropout: 0.3
+
+    # Attention module
+    attention:
+      type: "multi_head"
+      nHeads: 8
+      dropout: 0.1
+
+    # Classifier
+    classifier:
+      hiddenLayers: [256, 128, 64]
+      dropout: 0.3
+      activation: "relu"
+
+# ==========================================
+# 5. HYPERPARAMETER TUNING (08_training_pipeline.mmd)
+# ==========================================
+tuning:
+  # Enable tuning
+  enabled: true
+
+  # Load tuning configuration
+  configFile: "configs/tuningConfigs/tuningConfig.yaml"
+
+  # USER SELECTS METHOD:
+  # Options: grid, random, bayesian, optuna, hyperopt, genetic, hyperband
+  method: "bayesian"
+
+  # Method-specific configuration
+  bayesian:
+    nTrials: 100
+    timeout: null
+    pruning: true
+
+  # Search space (auto-loaded from model config)
+  searchSpace:
+    cnnFilters:
+      type: "categorical"
+      choices: [[32, 64, 128], [64, 128, 256], [128, 256, 512]]
+    lstmHiddenSize:
+      type: "int"
+      low: 64
+      high: 256
+      step: 32
+    attentionHeads:
+      type: "categorical"
+      choices: [4, 8, 16]
+    dropout:
+      type: "float"
+      low: 0.1
+      high: 0.5
+    learningRate:
+      type: "float"
+      low: 0.0001
+      high: 0.01
+      log: true
+
+  # Optimization metric
+  metric: "f1_weighted"
+  direction: "maximize"
+
+# ==========================================
+# 6. CROSS-VALIDATION (08_training_pipeline.mmd)
+# ==========================================
+crossValidation:
+  # Enable CV
+  enabled: true
+
+  # Load CV configuration
+  configFile: "configs/crossValidationConfigs/cvConfig.yaml"
+
+  # USER SELECTS METHOD:
+  # Options: kfold, stratified_kfold, timeseries, leave_one_out, group_kfold, nested_cv
+  method: "stratified_kfold"
+
+  # Method-specific configuration
+  stratifiedKfold:
+    nSplits: 5
+    shuffle: true
+    randomState: 42
+
+  # Execution settings
+  execution:
+    parallelFolds: true
+    nJobs: -1
+    saveFoldResults: true
+
+# ==========================================
+# 7. TRAINING (08_training_pipeline.mmd)
+# ==========================================
+training:
+  # Load training configuration
+  configFile: "configs/trainingConfigs/trainingConfig.yaml"
+
+  # Or define inline
+  epochs: 100
+  batchSize: 64
+
+  # Optimizer
+  optimizer:
+    type: "adamw"
+    learningRate: 0.001
+    weightDecay: 0.01
+
+  # Learning rate scheduler
+  scheduler:
+    type: "reduce_on_plateau"
+    factor: 0.5
+    patience: 5
+    minLr: 1.0e-6
+
+  # Loss function
+  loss:
+    type: "focal_loss" # For imbalanced data
+    gamma: 2.0
+    alpha: "auto" # Auto-calculate class weights
+
+  # Callbacks
+  callbacks:
+    - name: "early_stopping"
+      patience: 10
+      minDelta: 0.001
+
+    - name: "model_checkpoint"
+      monitor: "val_f1"
+      mode: "max"
+      saveBest: true
+
+    - name: "tensorboard"
+      logDir: "outputs/tensorboard"
+
+  # Mixed precision training
+  mixedPrecision: true
+
+  # Gradient clipping
+  gradientClipping:
+    enabled: true
+    maxNorm: 1.0
+
+# ==========================================
+# 8. EVALUATION (09_inference_pipeline.mmd, Metrics)
+# ==========================================
+evaluation:
+  enabled: true
+
+  # Load evaluation configuration
+  configFile: "configs/evaluationConfigs/evaluationConfig.yaml"
+
+  # Metrics to calculate
+  metrics:
+    # Classification metrics
+    classification:
+      - "accuracy"
+      - "precision"
+      - "recall"
+      - "f1_score"
+      - "roc_auc"
+      - "pr_auc"
+      - "mcc" # Matthews Correlation Coefficient
+
+    # IDS-specific metrics
+    idsSpecific:
+      - "detection_rate"
+      - "false_alarm_rate"
+      - "attack_detection_rate"
+      - "zero_day_detection"
+
+  # Visualizations
+  visualizations:
+    enabled: true
+    plots:
+      - "confusion_matrix"
+      - "roc_curve"
+      - "pr_curve"
+      - "feature_importance"
+      - "learning_curves"
+      - "class_distribution"
+      - "attention_heatmap" # For attention models
+
+    outputDir: "outputs/figures"
+
+  # Reports
+  reports:
+    # HTML report
+    html:
+      enabled: true
+      template: "default"
+      outputPath: "outputs/reports/evaluation_report.html"
+
+    # PDF report
+    pdf:
+      enabled: false
+      outputPath: "outputs/reports/evaluation_report.pdf"
+
+    # JSON metrics
+    json:
+      enabled: true
+      outputPath: "outputs/reports/metrics.json"
+
+  # Explainability
+  explainability:
+    enabled: true
+    methods:
+      - name: "shap"
+        nSamples: 100
+      - name: "lime"
+        nSamples: 50
+      - name: "gradcam" # For CNN layers
+        layerName: "last_conv"
+
+# ==========================================
+# 9. MODEL MANAGEMENT
+# ==========================================
+modelManagement:
+  # ----------------------------------------
+  # Model Saving
+  # ----------------------------------------
+  save:
+    enabled: true
+
+    # Save best model
+    saveBest: true
+    bestMetric: "f1_weighted"
+
+    # Save checkpoints
+    saveCheckpoints: true
+    checkpointFrequency: 10 # Every N epochs
+
+    # Output directory
+    outputDir: "modelRegistry/bestModels"
+
+    # Versioning
+    versioning:
+      enabled: true
+      autoIncrement: true
+      versionScheme: "semantic" # Options: semantic, timestamp, auto
+
+  # ----------------------------------------
+  # Model Registry
+  # ----------------------------------------
+  registry:
+    enabled: true
+
+    # Metadata to track
+    metadata:
+      - "timestamp"
+      - "git_commit"
+      - "config_hash"
+      - "metrics"
+      - "hyperparameters"
+      - "feature_names"
+
+    # Database for tracking
+    database: "sqlite:///modelRegistry/model_registry.db"
+
+  # ----------------------------------------
+  # Model Export (for deployment)
+  # ----------------------------------------
+  export:
+    enabled: true
+    formats:
+      - "pytorch" # .pth, .pt
+      - "onnx" # .onnx (cross-platform)
+      - "torchscript" # .pt (optimized)
+
+    outputDir: "modelRegistry/exportedModels"
+
+# ==========================================
+# 10. ADVERSARIAL TRAINING (Optional)
+# ==========================================
+adversarialTraining:
+  # Enable adversarial training
+  enabled: false
+
+  # Load adversarial configuration
+  configFile: "configs/adversarialConfigs/adversarialConfig.yaml"
+
+  # Attack methods
+  attacks:
+    - name: "fgsm"
+      epsilon: 0.1
+    - name: "pgd"
+      epsilon: 0.1
+      alpha: 0.01
+      nSteps: 10
+
+  # Training strategy
+  strategy: "mixed" # Options: separate, mixed, alternating
+  advRatio: 0.3 # 30% adversarial examples
+
+# ==========================================
+# 11. OUTPUT & LOGGING
+# ==========================================
+output:
+  # Base output directory
+  baseDir: "outputs"
+
+  # Create timestamped subdirectories
+  useTimestamp: true
+
+  # Directory structure
+  structure:
+    data: "data"
+    features: "features"
+    models: "models"
+    checkpoints: "checkpoints"
+    figures: "figures"
+    reports: "reports"
+    logs: "logs"
+    tensorboard: "tensorboard"
+
+  # Compression
+  compress:
+    enabled: false
+    format: "zip" # Options: zip, tar.gz, tar.bz2
+
+# ==========================================
+# 12. LOGGING & MONITORING
+# ==========================================
+logging:
+  # Console logging
+  console:
+    enabled: true
+    level: "INFO"
+    format: "detailed" # Options: simple, detailed, json
+
+  # File logging
+  file:
+    enabled: true
+    level: "DEBUG"
+    path: "logs/pipeline.log"
+    rotation: "daily" # Options: daily, weekly, size-based
+    maxSize: "100MB"
+    backupCount: 7
+
+  # TensorBoard logging
+  tensorboard:
+    enabled: true
+    logDir: "outputs/tensorboard"
+    updateFreq: "epoch" # Options: epoch, batch
+
+  # MLflow tracking (optional)
+  mlflow:
+    enabled: false
+    trackingUri: "http://localhost:5000"
+    experimentName: "encrypted_traffic_ids"
+
+# ==========================================
+# 13. DEPLOYMENT (Optional - for inference)
+# ==========================================
+deployment:
+  # Load deployment configuration
+  configFile: "configs/deploymentConfigs/deploymentConfig.yaml"
+
+  # API server
+  api:
+    enabled: false
+    host: "0.0.0.0"
+    port: 8000
+    workers: 4
+    modelPath: "modelRegistry/bestModels/model_best.pth"
+
+  # Docker
+  docker:
+    build: false
+    imageName: "ids-model"
+    tag: "v1.0"
+
+  # Kubernetes
+  kubernetes:
+    deploy: false
+    namespace: "production"
+    replicas: 3
+
+# ==========================================
+# 14. NOTIFICATION (Optional)
+# ==========================================
+notifications:
+  enabled: false
+
+  # Email notifications
+  email:
+    enabled: false
+    recipients: ["ml-team@example.com"]
+    events: ["training_complete", "training_failed", "high_accuracy"]
+
+  # Slack notifications
+  slack:
+    enabled: false
+    webhookUrl: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+    channel: "#ml-alerts"
+
+# ==========================================
+# 15. ADVANCED OPTIONS
+# ==========================================
+advanced:
+  # Distributed training
+  distributed:
+    enabled: false
+    backend: "nccl" # Options: nccl, gloo, mpi
+    worldSize: 4
+    rank: 0
+
+  # Experiment tracking
+  experimentTracking:
+    enabled: true
+    platform: "tensorboard" # Options: tensorboard, mlflow, wandb
+
+  # Profiling
+  profiling:
+    enabled: false
+    profileMemory: true
+    profileTime: true
+    outputDir: "outputs/profiling"
+
+  # Debug mode
+  debug:
+    enabled: false
+    checkGradients: true
+    checkNans: true
+    verboseErrors: true
+
+# ==========================================
+# PIPELINE EXECUTION EXAMPLES
+# ==========================================
+# Run complete pipeline:
+#   python main.py pipeline run --config configs/pipelineConfig.yaml
+#
+# Run specific stages:
+#   python main.py pipeline run --config configs/pipelineConfig.yaml --mode data_only
+#   python main.py pipeline run --config configs/pipelineConfig.yaml --mode training_only
+#
+# Override config values:
+#   python main.py pipeline run --config configs/pipelineConfig.yaml \
+#       --override model.type=xgboost tuning.enabled=false
+#
+# Interactive pipeline builder:
+#   python main.py pipeline build --interactive

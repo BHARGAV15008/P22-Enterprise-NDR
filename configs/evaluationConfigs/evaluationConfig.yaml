@@ -1,0 +1,174 @@
+# ============================================================================
+# EVALUATION CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+# ----------------------------------------
+# Classification Metrics
+# ----------------------------------------
+classificationMetrics:
+  accuracy: true
+  precision: true
+  recall: true
+  f1Score: true
+  specificity: true
+  balancedAccuracy: true
+  matthewsCorrCoef: true
+  cohenKappa: true
+
+  averaging:
+    - micro
+    - macro
+    - weighted
+
+# ----------------------------------------
+# IDS-Specific Metrics
+# ----------------------------------------
+idsMetrics:
+  detectionRate: true # True Positive Rate / Sensitivity
+  falseAlarmRate: true # False Positive Rate
+  missRate: true # False Negative Rate
+  trueNegativeRate: true # Specificity
+  precision: true # Positive Predictive Value
+  npv: true # Negative Predictive Value
+  fdr: true # False Discovery Rate
+  for: true # False Omission Rate
+  threatScore: true # Critical Success Index
+  prevalenceThreshold: true
+
+# ----------------------------------------
+# Probabilistic Metrics
+# ----------------------------------------
+probabilisticMetrics:
+  rocAuc: true
+  prAuc: true
+  logLoss: true
+  brierScore: true
+
+  rocCurve:
+    enabled: true
+    numThresholds: 100
+
+  prCurve:
+    enabled: true
+    numThresholds: 100
+
+# ----------------------------------------
+# Confusion Matrix
+# ----------------------------------------
+confusionMatrix:
+  enabled: true
+  normalize: true
+  normalizeMode: "true" # Options: true, pred, all
+  displayLabels: null
+  colormap: "Blues"
+  figsize: [10, 8]
+  saveFormats:
+    - png
+    - pdf
+    - svg
+
+# ----------------------------------------
+# Visualization Settings
+# ----------------------------------------
+visualization:
+  savePath: "outputs/figures"
+  dpi: 300
+  style: "seaborn-v0_8-whitegrid"
+  colorPalette: "Set2"
+
+  rocCurves:
+    enabled: true
+    showAuc: true
+    showConfidence: true
+
+  precisionRecall:
+    enabled: true
+    showAp: true
+    isoF1Lines: true
+
+  learningCurves:
+    enabled: true
+    metrics:
+      - loss
+      - accuracy
+      - f1
+
+  featureImportance:
+    enabled: true
+    topN: 20
+    plotType: "bar" # Options: bar, horizontal_bar, dot
+
+  distributionPlots:
+    enabled: true
+    plotTypes:
+      - histogram
+      - kde
+      - boxplot
+      - violin
+
+  attentionHeatmaps:
+    enabled: true
+    colormap: "viridis"
+    showValues: false
+
+# ----------------------------------------
+# Reports
+# ----------------------------------------
+reports:
+  savePath: "outputs/reports"
+  formats:
+    - json
+    - csv
+    - html
+    - pdf
+
+  performanceReport:
+    enabled: true
+    includeMetrics: true
+    includeConfusionMatrix: true
+    includeClassificationReport: true
+
+  comparisonReport:
+    enabled: true
+    compareModels: true
+    compareDatasets: false
+    statisticalTests:
+      - ttest
+      - wilcoxon
+      - mcnemar
+
+# ----------------------------------------
+# Explainability
+# ----------------------------------------
+explainability:
+  shap:
+    enabled: true
+    explainerType: "tree" # Options: tree, kernel, deep, gradient
+    numSamples: 100
+    plotTypes:
+      - summary
+      - bar
+      - beeswarm
+      - waterfall
+
+  lime:
+    enabled: true
+    numFeatures: 10
+    numSamples: 5000
+
+  gradCam:
+    enabled: false
+    targetLayer: "layer4"
+
+# ----------------------------------------
+# Cross-Validation Evaluation
+# ----------------------------------------
+crossValidation:
+  enabled: true
+  reportPerFold: true
+  aggregateStats:
+    - mean
+    - std
+    - min
+    - max
+  confidenceInterval: 0.95

@@ -1,0 +1,43 @@
+# Data Loader Configuration
+# Defines settings for loading different data formats
+
+# CSV Loader Settings
+csvLoader:
+  defaultEncoding: "utf-8"
+  lowMemory: true
+  chunkSize: null # Set to number for chunked loading of large files
+  skiprows: null
+  nrows: null # Set to number for testing with subset
+  headerRow: 0
+  autoCleanColumns: true
+  autoInferTypes: true
+
+# ARFF Loader Settings
+arffLoader:
+  encoding: "utf-8"
+  autoConvertNominal: false
+
+# PCAP Loader Settings (requires CICFlowMeter or similar)
+pcapLoader:
+  outputFormat: "csv"
+  flowTimeout: 120 # seconds
+  activityTimeout: 5 # seconds
+
+# Auto-Detection Settings
+autoDetect:
+  enabled: true
+  contentInspectionLines: 20
+  fallbackFormat: "csv"
+
+# Validation Settings
+validation:
+  checkMissingValues: true
+  checkDuplicates: true
+  checkDataTypes: true
+  maxMissingPercentage: 50 # Warn if column has >50% missing values
+
+# Common Settings
+common:
+  autoValidate: true
+  verbose: true
+  logLevel: "INFO"

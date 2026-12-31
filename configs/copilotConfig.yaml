@@ -1,0 +1,26 @@
+# ============================================================================
+# GenAI SOC Co-Pilot Configuration (Air-Gapped Local & Cloud LLM Adapters)
+# ============================================================================
+
+copilot:
+  enabled: true
+  defaultProvider: "template_deterministic"  # template_deterministic | ollama | vllm | openai_compatible
+  airGappedMode: true
+  providers:
+    ollama:
+      baseUrl: "http://localhost:11434"
+      model: "llama3.1:8b"
+      timeoutSec: 15
+    vllm:
+      baseUrl: "http://localhost:8001/v1"
+      model: "Qwen/Qwen2.5-14B-Instruct"
+      timeoutSec: 15
+    openai_compatible:
+      baseUrl: "https://api.openai.com/v1"
+      model: "gpt-4o-mini"
+      apiKeyEnv: "OPENAI_API_KEY"
+  nlQuery:
+    readOnly: true
+    defaultLookbackHours: 24
+    maxRows: 500
+    targetBackend: "clickhouse"  # clickhouse | opensearch

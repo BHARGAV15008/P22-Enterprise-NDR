@@ -1,0 +1,75 @@
+# ============================================================================
+# DATA CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+dataPaths:
+  raw:
+    csv: "data/raw/csv"
+    arff: "data/raw/arff"
+    pcap: "data/raw/pcap"
+    live: "data/raw/live"
+  processed: "data/processed"
+  interim: "data/interim"
+  external: "data/external"
+
+datasets:
+  cicIds2017:
+    name: "CIC-IDS2017"
+    path: "data/raw/csv/MachineLearningCVE"
+    fileType: "csv"
+    description: "Canadian Institute for Cybersecurity IDS 2017 dataset"
+
+  hikari2021:
+    name: "HIKARI-2021"
+    path: "data/raw/csv"
+    fileName: "ALLFLOWMETER_HIKARI2021.csv"
+    fileType: "csv"
+    description: "HIKARI 2021 network traffic dataset"
+
+  vpnScenarioA:
+    name: "VPN-Scenario-A"
+    path: "data/raw/arff/Scenario A1-ARFF"
+    fileType: "arff"
+    description: "Time-based VPN traffic features"
+
+  vpnScenarioB:
+    name: "VPN-Scenario-B"
+    path: "data/raw/arff/Scenario B-ARFF"
+    fileType: "arff"
+    description: "Application-based VPN traffic features"
+
+dataLoading:
+  autoDetect: true
+  supportedFormats:
+    - csv
+    - arff
+    - pcap
+    - parquet
+  defaultChunkSize: 10000
+  parallelLoading: true
+  numWorkers: 4
+
+preprocessing:
+  handleMissing:
+    strategy: "drop" # Options: drop, mean, median, mode, constant
+    fillValue: 0
+  handleInfinite:
+    strategy: "replace"
+    replaceValue: 0
+  removeConstants: true
+  removeDuplicates: true
+
+splitting:
+  trainRatio: 0.7
+  validationRatio: 0.15
+  testRatio: 0.15
+  stratify: true
+  randomState: 42
+  shuffle: true
+
+labelEncoding:
+  targetColumn: "Label"
+  binaryMapping:
+    benign: 0
+    malicious: 1
+  multiclassEnabled: true

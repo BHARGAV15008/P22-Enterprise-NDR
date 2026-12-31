@@ -1,0 +1,451 @@
+# ============================================================================
+# HYPERPARAMETER TUNING CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+# Comprehensive configuration for all hyperparameter tuning methods
+# User can select which tuning method to use
+# Follows: 08_training_pipeline.mmd architecture
+# ============================================================================
+
+# ----------------------------------------
+# Hyperparameter Tuning Selection
+# ----------------------------------------
+tuning:
+  # User-selectable tuning method
+  # Options: grid, random, bayesian, optuna, hyperopt, genetic, hyperband
+  method: "bayesian"
+
+  # Enable/disable tuning (set to false to use default hyperparameters)
+  enabled: true
+
+  # Maximum time for tuning (seconds, None = no limit)
+  timeout: null
+
+  # Maximum number of trials/iterations
+  maxTrials: 100
+
+  # Random seed for reproducibility
+  randomState: 42
+
+  # Cross-validation during tuning
+  cv:
+    enabled: true
+    method: "stratified_kfold"
+    folds: 3 # Use fewer folds during tuning for speed
+
+# ----------------------------------------
+# Grid Search (EXHAUSTIVE - SLOWEST)
+# ----------------------------------------
+gridSearch:
+  # Exhaustively searches all parameter combinations
+
+  # Verbose output
+  verbose: 2
+
+  # Number of parallel jobs
+  nJobs: -1
+
+  # Scoring metric for optimization
+  scoring: "f1_weighted"
+
+  # Refit best model on full training set
+  refit: true
+
+  # Speed: ⭐ (Very Slow)
+  # Efficiency: ⭐⭐⭐⭐⭐ (Guarantees best in search space)
+  # Best for: Small search space (<100 combinations), need guaranteed optimal
+  # Cost: O(n_params^n_values × n_folds)
+
+# ----------------------------------------
+# Random Search (RANDOM SAMPLING - FAST)
+# ----------------------------------------
+randomSearch:
+  # Randomly samples parameter combinations
+
+  # Number of parameter settings sampled
+  nIter: 50
+
+  # Verbose output
+  verbose: 2
+
+  # Number of parallel jobs
+  nJobs: -1
+
+  # Scoring metric
+  scoring: "f1_weighted"
+
+  # Refit best model
+  refit: true
+
+  # Random state
+  randomState: 42
+
+  # Speed: ⭐⭐⭐⭐ (Fast)
+  # Efficiency: ⭐⭐⭐ (Good coverage with fewer iterations)
+  # Best for: Large search space, quick exploration
+  # Recommendation: Use 10-20% of grid search iterations
+
+# ----------------------------------------
+# Bayesian Optimization (OPTUNA) (RECOMMENDED)
+# ----------------------------------------
+bayesianOptuna:
+  # Uses Tree-structured Parzen Estimator (TPE)
+
+  # Number of trials
+  nTrials: 100
+
+  # Timeout (seconds, None = no limit)
+  timeout: null
+
+  # Study name (for persistence)
+  studyName: "ids_tuning"
+
+  # Storage (SQLite for persistence)
+  storage: "sqlite:///outputs/tuning/optuna_study.db"
+
+  # Load if exists
+  loadIfExists: true
+
+  # Sampler settings
+  sampler:
+    type: "TPE" # Tree-structured Parzen Estimator
+    # Options: TPE, CmaEs, RandomSampler, GridSampler
+
+    multivariate: true # Consider parameter interactions
+
+    # Number of warmup steps (random sampling before TPE)
+    nStartupTrials: 10
+
+  # Pruner settings (early stopping for bad trials)
+  pruner:
+    enabled: true
+    type: "MedianPruner"
+    # Options: MedianPruner, HyperbandPruner, PercentilePruner
+
+    nStartupTrials: 5 # Don't prune first N trials
+    nWarmupSteps: 10 # Don't prune first N steps within trial
+    intervalSteps: 1 # Check every N steps
+
+  # Optimization direction
+  direction: "maximize" # Options: maximize, minimize
+
+  # Metric to optimize
+  metric: "f1_weighted"
+
+  # Show progress bar
+  showProgressBar: true
+
+  # Verbosity
+  verbose: 1
+
+  # Speed: ⭐⭐⭐⭐⭐ (Very Fast - uses pruning)
+  # Efficiency: ⭐⭐⭐⭐⭐ (State-of-the-art)
+  # Best for: Production use, complex models, limited budget
+  # Advantage: Learns from previous trials, early stopping
+
+# ----------------------------------------
+# Bayesian Optimization (Hyperopt)
+# ----------------------------------------
+bayesianHyperopt:
+  # Uses Tree-structured Parzen Estimator (TPE)
+
+  # Maximum evaluations
+  maxEvals: 100
+
+  # Timeout (seconds)
+  timeout: null
+
+  # Algorithm
+  algo: "tpe" # Options: tpe, random, anneal
+
+  # Trials object (for persistence)
+  trialsPath: "outputs/tuning/hyperopt_trials.pkl"
+
+  # Number of initial random trials
+  nInitialPoints: 20
+
+  # Random state
+  rseed: 42
+
+  # Verbose
+  verbose: true
+
+  # Show progress
+  showProgressbar: true
+
+  # Speed: ⭐⭐⭐⭐ (Fast)
+  # Efficiency: ⭐⭐⭐⭐⭐ (Excellent)
+  # Best for: Traditional ML models, quick optimization
+  # Note: Similar to Optuna but older library
+
+# ----------------------------------------
+# Genetic Algorithm (EVOLUTIONARY)
+# ----------------------------------------
+geneticAlgorithm:
+  # Evolutionary optimization inspired by natural selection
+
+  # Population size (number of individuals per generation)
+  populationSize: 50
+
+  # Number of generations
+  nGenerations: 30
+
+  # Selection method
+  selection:
+    method: "tournament" # Options: tournament, roulette, rank
+    tournamentSize: 3 # For tournament selection
+
+  # Crossover (recombination)
+  crossover:
+    rate: 0.8 # Probability of crossover
+    method: "uniform" # Options: uniform, single_point, two_point
+
+  # Mutation
+  mutation:
+    rate: 0.1 # Probability of mutation
+    method: "gaussian" # Options: gaussian, uniform, polynomial
+    gaussianStd: 0.1 # For gaussian mutation
+
+  # Elitism (keep best individuals)
+  elitism:
+    enabled: true
+    nElite: 2 # Number of best individuals to keep
+
+  # Fitness function
+  fitnessMetric: "f1_weighted"
+
+  # Parallelization
+  nJobs: -1
+
+  # Verbose
+  verbose: true
+
+  # Random state
+  randomState: 42
+
+  # Speed: ⭐⭐ (Slow)
+  # Efficiency: ⭐⭐⭐ (Good for multi-objective)
+  # Best for: Multi-objective optimization, complex search spaces
+  # Advantage: Explores diverse solutions, handles constraints
+
+# ----------------------------------------
+# Hyperband (ADAPTIVE RESOURCE ALLOCATION)
+# ----------------------------------------
+hyperband:
+  # Adaptive resource allocation with successive halving
+
+  # Maximum resource (epochs/iterations)
+  maxEpochs: 81 # Should be power of 3 for efficiency
+
+  # Reduction factor (downsampling rate)
+  eta: 3 # Typical values: 3 or 4
+
+  # Minimum resource allocation
+  minEpochs: 1
+
+  # Maximum number of configurations to try
+  maxConfigs: 81
+
+  # Objective metric
+  metric: "f1_weighted"
+
+  # Mode (maximize or minimize)
+  mode: "max"
+
+  # Speed: ⭐⭐⭐⭐⭐ (Very Fast)
+  # Efficiency: ⭐⭐⭐⭐⭐ (Excellent for deep learning)
+  # Best for: Deep learning, expensive training
+  # Strategy: Train many configs quickly, keep best, train longer
+  # Example: 81 configs × 1 epoch → 27 × 3 epochs → 9 × 9 epochs → 3 × 27 epochs → 1 × 81 epochs
+
+# ----------------------------------------
+# Parameter Search Spaces (Examples)
+# ----------------------------------------
+searchSpaces:
+  # Random Forest
+  randomForest:
+    nEstimators:
+      type: "int"
+      low: 50
+      high: 500
+      step: 50
+    maxDepth:
+      type: "int"
+      low: 5
+      high: 50
+      step: 5
+    minSamplesSplit:
+      type: "int"
+      low: 2
+      high: 20
+    minSamplesLeaf:
+      type: "int"
+      low: 1
+      high: 10
+    maxFeatures:
+      type: "categorical"
+      choices: ["sqrt", "log2", null]
+
+  # XGBoost
+  xgboost:
+    nEstimators:
+      type: "int"
+      low: 50
+      high: 500
+    maxDepth:
+      type: "int"
+      low: 3
+      high: 15
+    learningRate:
+      type: "float"
+      low: 0.001
+      high: 0.3
+      log: true
+    subsample:
+      type: "float"
+      low: 0.6
+      high: 1.0
+    colsampleBytree:
+      type: "float"
+      low: 0.6
+      high: 1.0
+    gamma:
+      type: "float"
+      low: 0.0
+      high: 5.0
+    regAlpha:
+      type: "float"
+      low: 0.0
+      high: 1.0
+    regLambda:
+      type: "float"
+      low: 0.0
+      high: 1.0
+
+  # LSTM
+  lstm:
+    hiddenSize:
+      type: "int"
+      low: 64
+      high: 512
+      step: 64
+    nLayers:
+      type: "int"
+      low: 1
+      high: 4
+    dropout:
+      type: "float"
+      low: 0.1
+      high: 0.5
+    learningRate:
+      type: "float"
+      low: 0.0001
+      high: 0.01
+      log: true
+    batchSize:
+      type: "categorical"
+      choices: [32, 64, 128, 256]
+
+  # Hybrid CNN-BiLSTM-Attention
+  hybridCnnBilstmAttention:
+    cnnFilters:
+      type: "int"
+      low: 32
+      high: 256
+      step: 32
+    lstmHiddenSize:
+      type: "int"
+      low: 64
+      high: 256
+      step: 32
+    attentionHeads:
+      type: "int"
+      low: 4
+      high: 16
+      step: 4
+    dropout:
+      type: "float"
+      low: 0.1
+      high: 0.5
+    learningRate:
+      type: "float"
+      low: 0.0001
+      high: 0.01
+      log: true
+
+# ----------------------------------------
+# Execution Settings
+# ----------------------------------------
+execution:
+  # Early stopping during tuning
+  earlyStoppingTuning:
+    enabled: true
+    patience: 10 # Trials without improvement
+    minTrials: 20 # Minimum trials before stopping
+
+  # Save best parameters
+  saveBestParams: true
+
+  # Save all trial results
+  saveAllTrials: true
+
+  # Checkpoint frequency
+  checkpointEvery: 10 # Save every N trials
+
+  # Resume from checkpoint
+  resumeFromCheckpoint: true
+
+# ----------------------------------------
+# Output Configuration
+# ----------------------------------------
+output:
+  # Directory for tuning results
+  outputDir: "outputs/tuning"
+
+  # Save configuration
+  saveConfig: true
+
+  # Reports
+  reports:
+    # Best parameters (JSON)
+    bestParams: true
+
+    # All trials (CSV)
+    allTrials: true
+
+    # Optimization history plot
+    historyPlot: true
+
+    # Parameter importance plot
+    importancePlot: true
+
+    # Parallel coordinate plot
+    parallelCoordinatePlot: true
+
+# ----------------------------------------
+# Recommendations by Use Case
+# ----------------------------------------
+# Quick exploration (< 1 hour):
+#   -> Use random_search with 50 trials
+#
+# Production optimization:
+#   -> Use bayesian_optuna with 100-200 trials + pruning
+#
+# Deep learning:
+#   -> Use hyperband (adaptive epochs allocation)
+#
+# Multi-objective (accuracy + speed):
+#   -> Use genetic_algorithm
+#
+# Research / Final tuning:
+#   -> Use grid_search on narrow range (after random/bayesian narrowed it)
+#
+# Limited compute:
+#   -> Use bayesian_hyperopt with 50 trials
+#
+# Speed Rankings (fastest to slowest):
+#   1. ⭐⭐⭐⭐⭐ hyperband (with pruning)
+#   2. ⭐⭐⭐⭐⭐ bayesian_optuna (with pruning)
+#   3. ⭐⭐⭐⭐ bayesian_hyperopt
+#   4. ⭐⭐⭐⭐ random_search
+#   5. ⭐⭐ genetic_algorithm
+#   6. ⭐ grid_search

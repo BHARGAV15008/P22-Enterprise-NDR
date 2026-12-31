@@ -1,0 +1,84 @@
+# Preprocessing Configuration
+# Defines preprocessing pipeline settings
+
+# Missing Value Handling
+missingValues:
+  strategy: "auto" # Options: 'mean', 'median', 'mode', 'zero', 'drop', 'auto'
+  numericalStrategy: "mean" # For numerical columns
+  categoricalStrategy: "mode" # For categorical columns
+  dropThreshold: 0.5 # Drop columns with >50% missing values
+  dropRows: false
+
+# Outlier Removal
+outliers:
+  enabled: true
+  method: "iqr" # Options: 'iqr', 'zscore', 'isolation_forest'
+  iqrMultiplier: 1.5
+  zscoreThreshold: 3.0
+  columns: "auto" # 'auto' for numerical columns, or specify list
+
+# Categorical Encoding
+encoding:
+  strategy: "label" # Options: 'label', 'onehot', 'ordinal'
+  labelEncoder:
+    handleUnknown: "error" # Options: 'error', 'unknown'
+  oneHotEncoder:
+    sparse: false
+    handleUnknown: "ignore"
+    dropFirst: false
+
+# Normalization/Scaling
+scaling:
+  enabled: true
+  method: "standard" # Options: 'standard', 'minmax', 'robust'
+  standardScaler:
+    withMean: true
+    withStd: true
+  minMaxScaler:
+    featureRange: [0, 1]
+  robustScaler:
+    quantileRange: [25, 75]
+  scaleFeaturesOnly: true # Don't scale label column
+
+# Class Balancing
+balancing:
+  enabled: true
+  method: "smote" # Options: 'smote', 'adasyn', 'undersample', 'oversample', 'none'
+  smote:
+    samplingStrategy: "auto" # 'auto' or dict mapping
+    kNeighbors: 5
+    randomState: 42
+  adasyn:
+    samplingStrategy: "auto"
+    nNeighbors: 5
+    randomState: 42
+
+# Feature Selection (basic)
+featureSelection:
+  enabled: false
+  method: "variance" # Options: 'variance', 'correlation'
+  varianceThreshold: 0.01
+  correlationThreshold: 0.95
+
+# Data Splitting
+splitting:
+  trainSize: 0.64
+  valSize: 0.16
+  testSize: 0.20
+  randomState: 42
+  stratify: true
+  shuffle: true
+
+# Time Series Conversion
+timeSeries:
+  enabled: false
+  windowSize: 10
+  step: 1 # Sliding window step
+  includeLabels: true
+
+# Pipeline Settings
+pipeline:
+  saveScalers: true
+  saveEncoders: true
+  outputDir: "data/processed"
+  verbosity: 1

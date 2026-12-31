@@ -1,0 +1,153 @@
+# ============================================================================
+# MODEL CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+# ----------------------------------------
+# CNN Module Configuration
+# ----------------------------------------
+cnnModule:
+  inputChannels: 1
+  layers:
+    - outChannels: 64
+      kernelSize: 3
+      stride: 1
+      padding: 1
+    - outChannels: 128
+      kernelSize: 3
+      stride: 1
+      padding: 1
+    - outChannels: 256
+      kernelSize: 3
+      stride: 1
+      padding: 1
+  pooling:
+    type: "adaptive_avg" # Options: max, avg, adaptive_avg
+    outputSize: 1
+  batchNorm: true
+  dropout: 0.3
+  activation: "relu"
+
+# ----------------------------------------
+# BiLSTM Module Configuration
+# ----------------------------------------
+biLstmModule:
+  inputSize: 256
+  hiddenSize: 128
+  numLayers: 2
+  bidirectional: true
+  dropout: 0.3
+  batchFirst: true
+
+# ----------------------------------------
+# Attention Module Configuration
+# ----------------------------------------
+attentionModule:
+  embedDim: 256
+  numHeads: 8
+  dropout: 0.1
+  batchFirst: true
+  selfAttention: true
+
+# ----------------------------------------
+# Transformer Module Configuration
+# ----------------------------------------
+transformerModule:
+  dModel: 256
+  nHead: 8
+  numEncoderLayers: 6
+  numDecoderLayers: 6
+  dimFeedforward: 1024
+  dropout: 0.1
+  activation: "relu"
+
+# ----------------------------------------
+# Hybrid CNN-BiLSTM-Attention Configuration
+# ----------------------------------------
+hybridModel:
+  cnn:
+    channels: [64, 128, 256]
+    kernelSize: 3
+  lstm:
+    hiddenSize: 128
+    numLayers: 2
+    bidirectional: true
+  attention:
+    numHeads: 8
+    dropout: 0.1
+  classifier:
+    hiddenDims: [256, 128]
+    numClasses: 2
+    dropout: 0.5
+
+# ----------------------------------------
+# Autoencoder Module Configuration
+# ----------------------------------------
+autoencoderModule:
+  encoderDims: [256, 128, 64, 32]
+  latentDim: 16
+  decoderDims: [32, 64, 128, 256]
+  activation: "relu"
+  dropout: 0.2
+
+# ----------------------------------------
+# Ensemble Models Configuration
+# ----------------------------------------
+ensemble:
+  randomForest:
+    nEstimators: 100
+    maxDepth: 20
+    minSamplesSplit: 5
+    minSamplesLeaf: 2
+    maxFeatures: "sqrt"
+    nJobs: -1
+    randomState: 42
+
+  xgboost:
+    nEstimators: 100
+    maxDepth: 10
+    learningRate: 0.1
+    subsample: 0.8
+    colsampleBytree: 0.8
+    objective: "binary:logistic"
+    evalMetric: "logloss"
+    useGpu: false
+
+  gradientBoosting:
+    nEstimators: 100
+    maxDepth: 8
+    learningRate: 0.1
+    subsample: 0.8
+    minSamplesSplit: 5
+
+  lightGbm:
+    nEstimators: 100
+    maxDepth: 10
+    learningRate: 0.1
+    numLeaves: 31
+    subsample: 0.8
+    colsampleBytree: 0.8
+
+  votingEnsemble:
+    voting: "soft" # Options: hard, soft
+    weights: null # Auto-calculated if null
+
+  stackingEnsemble:
+    cvFolds: 5
+    passthrough: false
+    finalEstimator: "logistic_regression"
+
+# ----------------------------------------
+# Model Selection
+# ----------------------------------------
+activeModels:
+  deepLearning:
+    - hybridCnnBiLstmAttention
+    - cnnModule
+    - biLstmModule
+  traditional:
+    - randomForest
+    - xgboost
+    - gradientBoosting
+  ensemble:
+    - votingEnsemble
+    - stackingEnsemble

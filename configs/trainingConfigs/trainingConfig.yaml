@@ -1,0 +1,188 @@
+# ============================================================================
+# TRAINING CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+# ----------------------------------------
+# General Training Settings
+# ----------------------------------------
+training:
+  epochs: 100
+  batchSize: 64
+  validationSplit: 0.15
+  shuffle: true
+  numWorkers: 4
+  pinMemory: true
+  device: "auto" # Options: auto, cuda, cpu, mps
+  mixedPrecision: true
+  gradientClipping:
+    enabled: true
+    maxNorm: 1.0
+  seedEverything: 42
+
+# ----------------------------------------
+# Optimizer Configuration
+# ----------------------------------------
+optimizers:
+  adam:
+    learningRate: 0.001
+    betas: [0.9, 0.999]
+    epsilon: 1.0e-8
+    weightDecay: 0.0001
+    amsgrad: false
+
+  adamw:
+    learningRate: 0.001
+    betas: [0.9, 0.999]
+    epsilon: 1.0e-8
+    weightDecay: 0.01
+
+  sgd:
+    learningRate: 0.01
+    momentum: 0.9
+    weightDecay: 0.0001
+    nesterov: true
+
+  rmsprop:
+    learningRate: 0.001
+    alpha: 0.99
+    epsilon: 1.0e-8
+    weightDecay: 0.0
+    momentum: 0.0
+
+activeOptimizer: "adamw"
+
+# ----------------------------------------
+# Learning Rate Schedulers
+# ----------------------------------------
+schedulers:
+  stepLr:
+    stepSize: 10
+    gamma: 0.1
+
+  exponentialLr:
+    gamma: 0.95
+
+  cosineAnnealingLr:
+    tMax: 50
+    etaMin: 1.0e-6
+
+  cosineAnnealingWarmRestarts:
+    t0: 10
+    tMult: 2
+    etaMin: 1.0e-6
+
+  reduceLrOnPlateau:
+    mode: "min"
+    factor: 0.1
+    patience: 10
+    threshold: 0.0001
+    minLr: 1.0e-7
+
+  oneCycleLr:
+    maxLr: 0.01
+    pctStart: 0.3
+    annealStrategy: "cos"
+    divFactor: 25.0
+    finalDivFactor: 10000.0
+
+activeScheduler: "cosineAnnealingWarmRestarts"
+
+# ----------------------------------------
+# Loss Functions
+# ----------------------------------------
+losses:
+  crossEntropy:
+    weight: null
+    labelSmoothing: 0.1
+
+  binaryCrossEntropy:
+    weight: null
+    reduction: "mean"
+
+  focalLoss:
+    alpha: 0.25
+    gamma: 2.0
+    reduction: "mean"
+
+  weightedCrossEntropy:
+    classWeights: "balanced" # Options: balanced, custom, null
+
+activeLoss: "crossEntropy"
+
+# ----------------------------------------
+# Regularization
+# ----------------------------------------
+regularization:
+  l1:
+    enabled: false
+    lambda: 0.0001
+  l2:
+    enabled: true
+    lambda: 0.0001
+  dropout:
+    rate: 0.5
+  batchNorm:
+    enabled: true
+    momentum: 0.1
+    epsilon: 1.0e-5
+
+# ----------------------------------------
+# Early Stopping
+# ----------------------------------------
+earlyStopping:
+  enabled: true
+  monitor: "val_loss"
+  patience: 15
+  minDelta: 0.0001
+  mode: "min"
+  restoreBestWeights: true
+
+# ----------------------------------------
+# Checkpointing
+# ----------------------------------------
+checkpointing:
+  enabled: true
+  savePath: "modelRegistry/checkpoints"
+  saveTopK: 3
+  monitor: "val_f1"
+  mode: "max"
+  saveLastModel: true
+  saveWeightsOnly: false
+
+# ----------------------------------------
+# Callbacks
+# ----------------------------------------
+callbacks:
+  tensorboard:
+    enabled: true
+    logDir: "logs/training"
+    histogramFreq: 1
+  progressBar:
+    enabled: true
+  modelCheckpoint:
+    enabled: true
+  lrMonitor:
+    enabled: true
+  gradientLogger:
+    enabled: false
+
+# ----------------------------------------
+# Adversarial Training
+# ----------------------------------------
+adversarialTraining:
+  enabled: false
+  attackMethods:
+    fgsm:
+      epsilon: 0.01
+      targeted: false
+    pgd:
+      epsilon: 0.01
+      alpha: 0.001
+      numSteps: 10
+      randomStart: true
+    carliniWagner:
+      confidence: 0
+      learningRate: 0.01
+      maxIterations: 100
+      binarySearchSteps: 9
+  adversarialRatio: 0.3

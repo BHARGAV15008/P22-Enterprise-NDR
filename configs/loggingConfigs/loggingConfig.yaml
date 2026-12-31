@@ -1,0 +1,151 @@
+# ============================================================================
+# LOGGING CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+
+version: 1
+disable_existing_loggers: false
+
+# ----------------------------------------
+# Formatters
+# ----------------------------------------
+formatters:
+  standard:
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    datefmt: "%Y-%m-%d %H:%M:%S"
+
+  detailed:
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(funcName)s - %(message)s"
+    datefmt: "%Y-%m-%d %H:%M:%S"
+
+  json:
+    class: "pythonjsonlogger.jsonlogger.JsonFormatter"
+    format: "%(asctime)s %(name)s %(levelname)s %(message)s %(filename)s %(lineno)d"
+
+# ----------------------------------------
+# Handlers
+# ----------------------------------------
+handlers:
+  console:
+    class: "logging.StreamHandler"
+    level: "INFO"
+    formatter: "standard"
+    stream: "ext://sys.stdout"
+
+  file:
+    class: "logging.handlers.RotatingFileHandler"
+    level: "DEBUG"
+    formatter: "detailed"
+    filename: "logs/system/app.log"
+    maxBytes: 10485760 # 10MB
+    backupCount: 5
+    encoding: "utf8"
+
+  trainingFile:
+    class: "logging.handlers.RotatingFileHandler"
+    level: "DEBUG"
+    formatter: "detailed"
+    filename: "logs/training/training.log"
+    maxBytes: 10485760
+    backupCount: 10
+    encoding: "utf8"
+
+  inferenceFile:
+    class: "logging.handlers.RotatingFileHandler"
+    level: "INFO"
+    formatter: "detailed"
+    filename: "logs/inference/inference.log"
+    maxBytes: 10485760
+    backupCount: 5
+    encoding: "utf8"
+
+  apiFile:
+    class: "logging.handlers.RotatingFileHandler"
+    level: "INFO"
+    formatter: "json"
+    filename: "logs/api/api.log"
+    maxBytes: 10485760
+    backupCount: 5
+    encoding: "utf8"
+
+  errorFile:
+    class: "logging.handlers.RotatingFileHandler"
+    level: "ERROR"
+    formatter: "detailed"
+    filename: "logs/system/error.log"
+    maxBytes: 10485760
+    backupCount: 5
+    encoding: "utf8"
+
+# ----------------------------------------
+# Loggers
+# ----------------------------------------
+loggers:
+  encryptedTrafficIDS:
+    level: "DEBUG"
+    handlers:
+      - console
+      - file
+    propagate: false
+
+  encryptedTrafficIDS.training:
+    level: "DEBUG"
+    handlers:
+      - console
+      - trainingFile
+    propagate: false
+
+  encryptedTrafficIDS.inference:
+    level: "INFO"
+    handlers:
+      - console
+      - inferenceFile
+    propagate: false
+
+  encryptedTrafficIDS.api:
+    level: "INFO"
+    handlers:
+      - console
+      - apiFile
+    propagate: false
+
+  encryptedTrafficIDS.dataLoaders:
+    level: "DEBUG"
+    handlers:
+      - console
+      - file
+    propagate: false
+
+  encryptedTrafficIDS.models:
+    level: "DEBUG"
+    handlers:
+      - console
+      - file
+    propagate: false
+
+# ----------------------------------------
+# Root Logger
+# ----------------------------------------
+root:
+  level: "INFO"
+  handlers:
+    - console
+    - file
+    - errorFile
+
+# ----------------------------------------
+# Experiment Tracking
+# ----------------------------------------
+experimentTracking:
+  mlflow:
+    enabled: false
+    trackingUri: "mlruns"
+    experimentName: "encrypted_traffic_ids"
+
+  wandb:
+    enabled: false
+    project: "encrypted-traffic-ids"
+    entity: null
+
+  tensorboard:
+    enabled: true
+    logDir: "logs/tensorboard"

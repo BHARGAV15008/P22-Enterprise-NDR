@@ -1,0 +1,580 @@
+# ============================================================================
+# FEATURE ENGINEERING CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+# Comprehensive configuration for feature extraction, engineering, and selection
+# User can select which methods to use
+# Follows: 03_feature_engineering.mmd architecture diagram
+# ============================================================================
+
+# ----------------------------------------
+# Feature Engineering Pipeline Selection
+# ----------------------------------------
+pipeline:
+  # Enable each stage
+  extraction:
+    enabled: true
+  engineering:
+    enabled: true
+  selection:
+    enabled: true
+
+  # Sequential processing
+  sequential: true
+
+  # Save intermediate results
+  saveIntermediateFeatures: true
+
+  # Output directory
+  outputDir: "data/processed/features"
+
+# ==========================================
+# FEATURE EXTRACTION (HIGH-LEVEL)
+# ==========================================
+extraction:
+  # ----------------------------------------
+  # Statistical Features
+  # ----------------------------------------
+  statistical:
+    enabled: true
+    methods:
+      - "mean"
+      - "std"
+      - "min"
+      - "max"
+      - "median"
+      - "percentile_25"
+      - "percentile_75"
+      - "variance"
+      - "skewness"
+      - "kurtosis"
+
+    # Apply to which columns
+    numericalColumns: "auto" # auto = detect numeric columns
+
+    # Rolling statistics
+    rolling:
+      enabled: true
+      windowSize: 10
+      methods: ["mean", "std", "max", "min"]
+
+  # ----------------------------------------
+  # Flow-Based Features
+  # ----------------------------------------
+  flow:
+    enabled: true
+    features:
+      - "total_packets"
+      - "total_bytes"
+      - "duration"
+      - "packets_per_second"
+      - "bytes_per_second"
+      - "forward_packets"
+      - "backward_packets"
+      - "forward_bytes"
+      - "backward_bytes"
+      - "packet_length_mean"
+      - "packet_length_std"
+      - "packet_length_variance"
+      - "iat_mean" # Inter-arrival time
+      - "iat_std"
+      - "iat_max"
+      - "iat_min"
+
+  # ----------------------------------------
+  # Temporal Features
+  # ----------------------------------------
+  temporal:
+    enabled: true
+    features:
+      - "flow_duration"
+      - "active_time"
+      - "idle_time"
+      - "active_mean"
+      - "active_std"
+      - "active_max"
+      - "active_min"
+      - "idle_mean"
+      - "idle_std"
+      - "idle_max"
+      - "idle_min"
+
+    # Time-based windows
+    timeWindows:
+      enabled: true
+      sizes: [1, 5, 10, 60] # seconds
+
+  # ----------------------------------------
+  # TLS Entropy Features (NOVEL ✅)
+  # ----------------------------------------
+  tlsEntropy:
+    enabled: true
+    features:
+      - "cipher_suite_entropy"
+      - "certificate_chain_entropy"
+      - "extension_entropy"
+      - "handshake_duration"
+      - "certificate_validation_time"
+      - "tls_version_distribution"
+      - "sni_entropy" # Server Name Indication
+      - "alpn_entropy" # Application-Layer Protocol Negotiation
+
+    # Entropy calculation method
+    entropyMethod: "shannon" # Options: shannon, renyi, tsallis
+
+    # Handle missing TLS data
+    missingStrategy: "zero" # Options: zero, mean, median, drop
+
+  # ----------------------------------------
+  # Temporal Invariant Features (NOVEL ✅)
+  # ----------------------------------------
+  temporalInvariant:
+    enabled: true
+    features:
+      - "hurst_exponent" # Long-range dependence
+      - "fractal_dimension" # Self-similarity
+      - "spectral_entropy" # Frequency domain complexity
+      - "approximate_entropy" # Regularity/predictability
+      - "sample_entropy" # Time series complexity
+      - "burst_ratio" # Traffic burstiness
+      - "periodicity_score" # Periodic patterns
+
+    # Calculation parameters
+    hurstExponent:
+      method: "rescaled_range" # Options: rescaled_range, periodogram, wavelet
+      lags: [2, 4, 8, 16, 32]
+
+    fractalDimension:
+      method: "box_counting" # Options: box_counting, correlation
+      scales: [2, 4, 8, 16]
+
+    spectralEntropy:
+      windowSize: 256
+      nfft: 512
+
+  # ----------------------------------------
+  # Payload Features
+  # ----------------------------------------
+  payload:
+    enabled: true
+    features:
+      - "payload_length_mean"
+      - "payload_length_std"
+      - "payload_entropy"
+      - "payload_randomness"
+      - "printable_ratio"
+      - "byte_frequency"
+      - "ngram_features" # Byte n-grams
+
+    # N-gram settings
+    ngrams:
+      enabled: true
+      n: [2, 3] # Bi-grams and tri-grams
+      topK: 100 # Keep top K n-grams
+
+  # ----------------------------------------
+  # Protocol Features
+  # ----------------------------------------
+  protocol:
+    enabled: true
+    features:
+      - "protocol_distribution"
+      - "port_distribution"
+      - "flag_distribution"
+      - "tcp_flags"
+      - "ip_flags"
+      - "protocol_ratio"
+
+  # ----------------------------------------
+  # Automated Feature Extraction (TSFresh)
+  # ----------------------------------------
+  automated:
+    enabled: false # Computationally expensive
+    engine: "tsfresh" # Options: tsfresh, featuretools
+
+    # TSFresh settings
+    tsfresh:
+      defaultSettings: "efficient" # Options: efficient, comprehensive, minimal
+      # Custom feature calculators
+      calculators:
+        - "mean"
+        - "median"
+        - "std"
+        - "variance"
+        - "maximum"
+        - "minimum"
+        - "autocorrelation"
+        - "fft_coefficient"
+        - "ar_coefficient"
+
+# ==========================================
+# FEATURE ENGINEERING (CREATION & TRANSFORMATION)
+# ==========================================
+engineering:
+  # ----------------------------------------
+  # Polynomial Features
+  # ----------------------------------------
+  polynomial:
+    enabled: false # Can create too many features
+    degree: 2
+    interactionOnly: false
+    includebiases: false
+
+  # ----------------------------------------
+  # Interaction Features
+  # ----------------------------------------
+  interaction:
+    enabled: true
+    # Automatically detect important interactions
+    autoDetect: true
+    # Or manually specify pairs
+    manualPairs:
+      - ["total_packets", "duration"]
+      - ["forward_bytes", "backward_bytes"]
+      - ["packet_length_mean", "iat_mean"]
+
+    operations: ["multiply", "divide", "add", "subtract"]
+
+  # ----------------------------------------
+  # Ratio Features
+  # ----------------------------------------
+  ratio:
+    enabled: true
+    ratios:
+      - name: "forward_backward_packet_ratio"
+        numerator: "forward_packets"
+        denominator: "backward_packets"
+      - name: "forward_backward_byte_ratio"
+        numerator: "forward_bytes"
+        denominator: "backward_bytes"
+      - name: "packet_rate"
+        numerator: "total_packets"
+        denominator: "duration"
+      - name: "byte_rate"
+        numerator: "total_bytes"
+        denominator: "duration"
+
+    # Handle division by zero
+    divisionByZeroValue: 0.0
+
+  # ----------------------------------------
+  # Temporal Window Features
+  # ----------------------------------------
+  temporalWindows:
+    enabled: true
+    windowSizes: [5, 10, 20] # Number of samples
+
+    aggregations:
+      - "mean"
+      - "std"
+      - "max"
+      - "min"
+      - "median"
+
+    # Shift features (lag)
+    lags: [1, 2, 5, 10]
+
+  # ----------------------------------------
+  # Statistical Transformations
+  # ----------------------------------------
+  transformations:
+    # Log transformation
+    log:
+      enabled: true
+      columns: "auto" # auto = positive numeric columns
+      method: "log1p" # Options: log, log1p, log10
+
+    # Power transformation
+    power:
+      enabled: false
+      method: "yeo-johnson" # Options: box-cox, yeo-johnson
+      columns: "auto"
+
+    # Box-Cox requires positive values
+    # Yeo-Johnson works with negative values
+
+  # ----------------------------------------
+  # Binning/Discretization
+  # ----------------------------------------
+  binning:
+    enabled: false
+    method: "quantile" # Options: uniform, quantile, kmeans
+    nBins: 10
+    columns: [] # Specify columns to bin
+
+  # ----------------------------------------
+  # Domain-Specific Engineering
+  # ----------------------------------------
+  domainSpecific:
+    # Network flow features
+    networkFlow:
+      enabled: true
+      features:
+        - "flow_asymmetry" # Forward/backward imbalance
+        - "bidirectionality_score"
+        - "protocol_change_rate"
+        - "port_change_rate"
+
+    # Traffic pattern features
+    trafficPattern:
+      enabled: true
+      features:
+        - "burst_score"
+        - "periodicity_score"
+        - "randomness_score"
+        - "encrypted_ratio" # TLS/HTTPS traffic ratio
+
+    # Behavioral features
+    behavioral:
+      enabled: true
+      features:
+        - "connection_rate"
+        - "unique_destinations"
+        - "scan_score" # Port scanning indicator
+        - "ddos_score" # DDoS indicator
+
+# ==========================================
+# FEATURE SELECTION (DIMENSIONALITY REDUCTION)
+# ==========================================
+selection:
+  # Enable feature selection
+  enabled: true
+
+  # Maximum number of features to select
+  maxFeatures: 100
+
+  # ----------------------------------------
+  # Filter Methods (Fast, Model-Agnostic)
+  # ----------------------------------------
+  filter:
+    # Variance Threshold
+    varianceThreshold:
+      enabled: true
+      threshold: 0.01 # Remove features with variance < 0.01
+
+    # Correlation Filter
+    correlation:
+      enabled: true
+      method: "pearson" # Options: pearson, spearman, kendall
+      threshold: 0.95 # Remove if correlation > 0.95
+      keepFirst: true # Keep first in correlated group
+
+    # Mutual Information
+    mutualInfo:
+      enabled: true
+      nFeatures: 100
+      randomState: 42
+
+    # Chi-Square (for non-negative features)
+    chi2:
+      enabled: false # Requires non-negative features
+      nFeatures: 100
+
+    # ANOVA F-test
+    anova:
+      enabled: true
+      nFeatures: 100
+
+  # ----------------------------------------
+  # Wrapper Methods (Slow, Model-Specific)
+  # ----------------------------------------
+  wrapper:
+    # Recursive Feature Elimination
+    rfe:
+      enabled: false # Computationally expensive
+      estimator: "random_forest"
+      nFeatures: 50
+      step: 5 # Remove 5 features per iteration
+
+    # Forward Selection
+    forwardSelection:
+      enabled: false
+      maxFeatures: 50
+      metric: "f1_weighted"
+
+    # Backward Elimination
+    backwardElimination:
+      enabled: false
+      minFeatures: 50
+      metric: "f1_weighted"
+
+  # ----------------------------------------
+  # Embedded Methods (Feature Importance)
+  # ----------------------------------------
+  embedded:
+    # Lasso (L1 Regularization)
+    lasso:
+      enabled: true
+      alpha: 0.01
+      maxFeatures: 100
+
+    # Random Forest Importance
+    randomForest:
+      enabled: true
+      nEstimators: 100
+      threshold: "median" # Options: median, mean, 1.25*mean
+      maxFeatures: 100
+
+    # XGBoost Importance
+    xgboost:
+      enabled: true
+      importanceType: "gain" # Options: gain, weight, cover
+      threshold: 0.01
+      maxFeatures: 100
+
+    # Gradient Boosting Importance
+    gradientBoosting:
+      enabled: false
+      maxFeatures: 100
+
+    # Permutation Importance
+    permutation:
+      enabled: false # Slow but accurate
+      nRepeats: 10
+      randomState: 42
+
+  # ----------------------------------------
+  # Hybrid Methods
+  # ----------------------------------------
+  hybrid:
+    # Boruta (All-relevant feature selection)
+    boruta:
+      enabled: false # Very slow
+      estimator: "random_forest"
+      maxIter: 100
+      randomState: 42
+
+    # Stability Selection
+    stabilitySelection:
+      enabled: false
+      nBootstraps: 100
+      threshold: 0.6 # Feature must be selected in 60% of bootstraps
+
+    # Ensemble Voting
+    ensembleVoting:
+      enabled: true
+      methods:
+        - "mutual_info"
+        - "random_forest"
+        - "lasso"
+      votingThreshold: 0.5 # Feature must be selected by 50% of methods
+      maxFeatures: 100
+
+# ----------------------------------------
+# Feature Importance Analysis
+# ----------------------------------------
+importance:
+  # Calculate and visualize feature importance
+  enabled: true
+
+  # Methods to calculate importance
+  methods:
+    - "random_forest"
+    - "xgboost"
+    - "permutation"
+
+  # Aggregate importance from multiple methods
+  aggregation: "mean" # Options: mean, median, max
+
+  # Visualizations
+  plots:
+    enabled: true
+    topK: 30 # Show top 30 features
+    outputDir: "outputs/figures/feature_importance"
+
+# ----------------------------------------
+# Execution Settings
+# ----------------------------------------
+execution:
+  # Parallel processing
+  parallel:
+    enabled: true
+    nJobs: -1
+
+  # Handle missing values before feature engineering
+  handleMissing:
+    enabled: true
+    strategy: "median" # Options: mean, median, mode, drop
+
+  # Handle infinite values
+  handleInfinite:
+    enabled: true
+    strategy: "clip" # Options: clip, replace, drop
+    clipValues: [-1e10, 1e10]
+
+  # Memory optimization
+  memoryOptimization:
+    enabled: true
+    dtype: "float32" # Use float32 instead of float64
+    sparseMatrix: false # Use sparse matrices for high-dimensional data
+
+# ----------------------------------------
+# Output Configuration
+# ----------------------------------------
+output:
+  # Save feature engineering artifacts
+  saveTransformers: true
+
+  # Save feature names
+  saveFeatureNames: true
+
+  # Save feature importance
+  saveImportance: true
+
+  # Directory
+  outputDir: "outputs/features"
+
+  # Format
+  format: "parquet" # Options: csv, parquet, hdf5, feather
+
+  # Reports
+  reports:
+    # Feature statistics
+    statistics: true
+
+    # Feature correlations
+    correlations: true
+
+    # Feature importance
+    importance: true
+
+    # Visualizations
+    plots:
+      enabled: true
+      types:
+        - "distributions"
+        - "correlations"
+        - "importance"
+        - "before_after" # Compare before/after selection
+
+
+# ----------------------------------------
+# Recommendations by Feature Count
+# ----------------------------------------
+# < 50 features:
+#   -> Use all features, no selection needed
+#
+# 50-200 features:
+#   -> Use filter methods (fast): variance + correlation + mutual_info
+#
+# 200-1000 features:
+#   -> Use embedded methods: random_forest + xgboost importance
+#
+# 1000+ features:
+#   -> Use ensemble voting: combine multiple filter + embedded methods
+#
+# Research / Best performance:
+#   -> Use wrapper methods (RFE) on reduced set from embedded methods
+#
+# Production / Fast inference:
+#   -> Aggressive selection to < 50 features using ensemble voting
+
+# ----------------------------------------
+# Feature Engineering Best Practices
+# ----------------------------------------
+# 1. Always check for data leakage when creating temporal features
+# 2. Normalize/scale after feature engineering, not before
+# 3. Handle missing values before feature engineering
+# 4. Use domain knowledge for feature creation
+# 5. Monitor feature drift in production
+# 6. Version control feature engineering pipelines
+# 7. Document feature definitions for interpretability

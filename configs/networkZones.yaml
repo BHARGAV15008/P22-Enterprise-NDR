@@ -1,0 +1,56 @@
+# ============================================================================
+# Enterprise Network Zones & Micro-Segmentation Policy Rules
+# ============================================================================
+
+zones:
+  PCI-DSS:
+    description: "Cardholder Data Environment"
+    cidrs: ["10.10.0.0/16"]
+    vlans: [100, 101]
+    trustLevel: 100
+  Production-DB:
+    description: "Core Enterprise Databases"
+    cidrs: ["10.20.0.0/16"]
+    vlans: [200]
+    trustLevel: 95
+  Corp-WiFi:
+    description: "Authenticated Corporate Endpoints"
+    cidrs: ["10.30.0.0/16"]
+    vlans: [300]
+    trustLevel: 60
+  IoT-OT:
+    description: "Building IoT, Cameras, and OT Controllers"
+    cidrs: ["10.40.0.0/16"]
+    vlans: [400]
+    trustLevel: 20
+  Guest:
+    description: "Untrusted Guest WiFi"
+    cidrs: ["10.50.0.0/16", "192.168.200.0/24"]
+    vlans: [500]
+    trustLevel: 10
+
+crossZonePolicies:
+  - name: "Deny-Guest-to-ProductionDB"
+    srcZone: "Guest"
+    dstZone: "Production-DB"
+    action: "alert_and_block"
+    severity: "critical"
+    compliance: ["PCI-DSS", "SOC2"]
+  - name: "Deny-IoT-to-ProductionDB"
+    srcZone: "IoT-OT"
+    dstZone: "Production-DB"
+    action: "alert_and_block"
+    severity: "critical"
+    compliance: ["ISO27001", "PCI-DSS"]
+  - name: "Deny-Guest-to-PCI"
+    srcZone: "Guest"
+    dstZone: "PCI-DSS"
+    action: "alert_and_block"
+    severity: "critical"
+    compliance: ["PCI-DSS"]
+  - name: "Flag-CorpWiFi-to-PCI-Direct"
+    srcZone: "Corp-WiFi"
+    dstZone: "PCI-DSS"
+    action: "alert"
+    severity: "high"
+    compliance: ["PCI-DSS"]

@@ -1,0 +1,201 @@
+# ============================================================================
+# CROSS-VALIDATION CONFIGURATION - Encrypted Traffic IDS
+# ============================================================================
+# Comprehensive configuration for all cross-validation methods
+# User can select which CV method to use
+# Follows: 08_training_pipeline.mmd architecture
+# ============================================================================
+
+# ----------------------------------------
+# Cross-Validation Selection
+# ----------------------------------------
+crossValidation:
+  # User-selectable CV method
+  # Options: kfold, stratified_kfold, timeseries, leave_one_out, group_kfold, nested_cv
+  method: "stratified_kfold"
+
+  # Enable/disable CV (set to false for simple train/val split)
+  enabled: true
+
+  # Shuffle data before splitting (not applicable for timeseries)
+  shuffle: true
+
+  # Random seed for reproducibility
+  randomState: 42
+
+# ----------------------------------------
+# K-Fold Cross-Validation
+# ----------------------------------------
+kfold:
+  nSplits: 5
+  shuffle: true
+  randomState: 42
+
+  # Best for: Balanced datasets, general ML
+  # Use case: Standard validation when class distribution is balanced
+
+# ----------------------------------------
+# Stratified K-Fold Cross-Validation (RECOMMENDED for IDS)
+# ----------------------------------------
+stratifiedKfold:
+  nSplits: 5
+  shuffle: true
+  randomState: 42
+
+  # Best for: Imbalanced datasets, classification tasks
+  # Use case: IDS with imbalanced attack/normal traffic
+  # Benefit: Maintains class distribution in each fold
+
+# ----------------------------------------
+# Time Series Split
+# ----------------------------------------
+timeseriesSplit:
+  nSplits: 5
+
+  # Max training size (None = use all available)
+  maxTrainSize: null
+
+  # Test size (None = use default)
+  testSize: null
+
+  # Gap between train and test (avoid data leakage)
+  gap: 0
+
+  # Best for: Time-series data, temporal patterns
+  # Use case: Network traffic with temporal dependencies
+  # Important: Do NOT shuffle when using this method!
+
+# ----------------------------------------
+# Leave-One-Out Cross-Validation
+# ----------------------------------------
+leaveOneOut:
+  # No parameters - each sample is a fold
+
+  # Best for: Very small datasets
+  # Warning: Computationally expensive for large datasets!
+  # Use case: When you have < 1000 samples
+  maxSamplesWarning: 1000
+
+# ----------------------------------------
+# Group K-Fold Cross-Validation
+# ----------------------------------------
+groupKfold:
+  nSplits: 5
+
+  # Group column name (must be present in dataset)
+  # Example: 'session_id', 'source_ip', 'flow_id'
+  groupColumn: "session_id"
+
+  # Best for: Grouped data (sessions, flows, IPs)
+  # Use case: Prevent data leakage when samples are grouped
+  # Example: All packets from same session stay in same fold
+
+  # Built-in group strategies (if groupColumn not provided)
+  autoGroupStrategy:
+    enabled: true
+    # Options: 'flow_based', 'ip_based', 'time_based'
+    strategy: "flow_based"
+    # For time_based: window size in seconds
+    timeWindow: 60
+
+# ----------------------------------------
+# Nested Cross-Validation (MOST RIGOROUS)
+# ----------------------------------------
+nestedCv:
+  # Outer loop for model evaluation
+  outerCv:
+    method: "stratified_kfold"
+    nSplits: 5
+    shuffle: true
+    randomState: 42
+
+  # Inner loop for hyperparameter tuning
+  innerCv:
+    method: "stratified_kfold"
+    nSplits: 3
+    shuffle: true
+    randomState: 42
+
+  # Hyperparameter tuning method for inner loop
+  # Options: 'grid', 'random', 'bayesian', 'optuna'
+  tuningMethod: "bayesian"
+
+  # Number of trials for tuning
+  tuningTrials: 30
+
+  # Best for: Research, unbiased performance estimates
+  # Use case: When you need to tune hyperparameters AND get unbiased evaluation
+  # Warning: Most computationally expensive (outer × inner × trials)
+  # Example: 5 outer × 3 inner × 30 trials = 450 model trainings!
+
+# ----------------------------------------
+# Cross-Validation Execution Settings
+# ----------------------------------------
+execution:
+  # Parallel processing
+  parallelFolds:
+    enabled: true
+    nJobs: -1 # -1 = use all available CPUs
+
+  # Save fold results
+  saveFoldResults: true
+
+  # Save fold predictions
+  savePredictions: true
+
+  # Aggregate metrics across folds
+  aggregation:
+    method: "mean" # Options: mean, median, weighted_mean
+    reportStd: true # Report standard deviation
+
+  # Early stopping across folds
+  earlyStoppingCV:
+    enabled: true
+    # Stop if validation score doesn't improve across folds
+    patience: 2 # Number of folds without improvement
+    minDelta: 0.001 # Minimum improvement required
+
+# ----------------------------------------
+# Output Configuration
+# ----------------------------------------
+output:
+  # Directory for CV results
+  outputDir: "outputs/crossValidation"
+
+  # Save configuration used
+  saveConfig: true
+
+  # Generate reports
+  reports:
+    # Summary report (JSON)
+    summary: true
+
+    # Per-fold detailed report
+    perFold: true
+
+    # Visualization
+    plots:
+      enabled: true
+      # Plot types: fold_scores, confusion_matrices, roc_curves
+      types: ["fold_scores", "confusion_matrices", "roc_curves"]
+
+# ----------------------------------------
+# Recommendations by Use Case
+# ----------------------------------------
+# IDS with imbalanced data:
+#   -> Use stratified_kfold (maintains attack/normal ratio)
+#
+# IDS with temporal patterns:
+#   -> Use timeseries_split (respects time order)
+#
+# IDS with network sessions:
+#   -> Use group_kfold (prevents session leakage)
+#
+# Research paper / Rigorous evaluation:
+#   -> Use nested_cv (unbiased hyperparameter tuning + evaluation)
+#
+# Small dataset (< 1000 samples):
+#   -> Use leave_one_out (maximizes training data)
+#
+# General purpose:
+#   -> Use stratified_kfold with 5 or 10 folds
