@@ -1,0 +1,28 @@
+{
+  "runtimeId": "hybrid_cnn_bilstm_attention_best",
+  "checkpointPath": "encryptedTrafficIDS/modelRegistry/bestModels/hybrid_cnn_bilstm_attention_best.pth",
+  "architecture": "HybridCnnBiLstmAttention",
+  "inputDim": 1,
+  "numClasses": 7,
+  "seqLen": 20,
+  "opset": 17,
+  "torchScriptPath": "/home/z/my-project/workspace/encryptedTrafficIDS/modelRegistry/exportedModels/hybrid_cnn_bilstm_attention_best/model_torchscript.pt",
+  "onnxPath": "/home/z/my-project/workspace/encryptedTrafficIDS/modelRegistry/exportedModels/hybrid_cnn_bilstm_attention_best/model.onnx",
+  "parityMaxAbsDelta": 1.1920928955078125e-07,
+  "benchmarksMs": {
+    "eager": 2.3831850000988197,
+    "torchscript": 2.0177099997908954,
+    "onnxruntime": 1.389121500096735
+  },
+  "selectedRuntime": "onnxruntime",
+  "exportedAt": "2026-12-06T06:25:54.710644+00:00",
+  "classLabels": [
+    "Normal",
+    "DoS",
+    "Probe",
+    "U2R",
+    "R2L",
+    "Malware",
+    "Botnet"
+  ]
+}
